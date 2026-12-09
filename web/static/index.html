@@ -1402,13 +1402,15 @@
                 enableBtn.disabled = true;
                 return;
             }
-            pushState.reg = await navigator.serviceWorker.register('/sw.js?v=20260924-badge-2');
+            await navigator.serviceWorker.register('/sw.js?v=20260924-badge-2');
+            pushState.reg = await navigator.serviceWorker.ready;
             pushState.subscription = await pushState.reg.pushManager.getSubscription();
             if (pushState.subscription) {
                 const saved = await pushPost('/api/push/subscriptions/status', { endpoint: pushState.subscription.endpoint });
                 if (saved && saved.subscribed) {
-                    document.getElementById('pushResearchCheck').checked = !!saved.topics.research;
-                    document.getElementById('pushCoincidenceCheck').checked = !!saved.topics.coincidence;
+                    const topics = Array.isArray(saved.topics) ? saved.topics : [];
+                    document.getElementById('pushResearchCheck').checked = topics.includes('research');
+                    document.getElementById('pushCoincidenceCheck').checked = topics.includes('observations');
                     enableBtn.textContent = 'Save Preferences';
                     testBtn.style.display = 'inline-block';
                     disableBtn.style.display = 'inline-block';
@@ -1429,6 +1431,17 @@
         try {
             const perm = await Notification.requestPermission();
             if (perm !== 'granted') { msg.textContent = 'Browser notification permission was not granted.'; return; }
+            const selectedTopics = [];
+            if (document.getElementById('pushResearchCheck').checked) selectedTopics.push('research');
+            if (document.getElementById('pushCoincidenceCheck').checked) selectedTopics.push('observations');
+            if (!selectedTopics.length) {
+                msg.textContent = 'Select at least one alert type.';
+                return;
+            }
+            if (!pushState.reg) {
+                await navigator.serviceWorker.register('/sw.js?v=20260924-badge-2');
+                pushState.reg = await navigator.serviceWorker.ready;
+            }
             if (!pushState.subscription) {
                 pushState.subscription = await pushState.reg.pushManager.subscribe({
                     userVisibleOnly: true,
@@ -1437,10 +1450,7 @@
             }
             await pushPost('/api/push/subscriptions', {
                 subscription: pushState.subscription.toJSON(),
-                topics: {
-                    research: document.getElementById('pushResearchCheck').checked,
-                    coincidence: document.getElementById('pushCoincidenceCheck').checked,
-                },
+                topics: selectedTopics,
             });
             msg.textContent = 'Alert preferences saved.';
             initPushUI();
