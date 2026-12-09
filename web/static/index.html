@@ -1515,7 +1515,7 @@
                 enableBtn.disabled = true;
                 return;
             }
-            await navigator.serviceWorker.register('/sw.js?v=20260924-badge-2');
+            await navigator.serviceWorker.register('/sw.js?v=20261209-v29');
             pushState.reg = await navigator.serviceWorker.ready;
             pushState.subscription = await pushState.reg.pushManager.getSubscription();
             if (pushState.subscription) {
@@ -1552,7 +1552,7 @@
                 return;
             }
             if (!pushState.reg) {
-                await navigator.serviceWorker.register('/sw.js?v=20260924-badge-2');
+                await navigator.serviceWorker.register('/sw.js?v=20261209-v29');
                 pushState.reg = await navigator.serviceWorker.ready;
             }
             if (!pushState.subscription) {
@@ -1596,7 +1596,7 @@
     });
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js?v=20260924-badge-2').catch(() => {});
+        navigator.serviceWorker.register('/sw.js?v=20261209-v29').catch(() => {});
     }
 
     loadAll();

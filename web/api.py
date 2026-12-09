@@ -973,7 +973,10 @@ def format_level_event(anomaly: dict) -> dict | None:
 @app.get("/")
 async def root():
     """Serve PWA."""
-    return FileResponse("web/static/index.html")
+    return FileResponse(
+        "web/static/index.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
 _SEO_PAGES = {
