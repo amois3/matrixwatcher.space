@@ -7,6 +7,7 @@ WorkingDirectory=/home/amois/matrix-watcher
 Environment=PYTHONPATH=/home/amois/matrix-watcher
 ExecStart=/home/amois/matrix-watcher-python.sh ops/export_hf_dataset.py --start-month 2026-06
 ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.ml_probe --iterations 25
+ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.space_weather_model train
 StandardOutput=journal
 StandardError=journal
 Nice=18

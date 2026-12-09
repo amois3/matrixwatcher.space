@@ -1210,6 +1210,35 @@ async def research_ml_probe():
         return {"status": "not_run_yet"}
 
 
+_sw_forecast_cache: dict = {"at": 0.0, "data": None}
+
+
+@app.get("/api/forecast/space-weather")
+async def forecast_space_weather():
+    """Live calibrated 1-6h geomagnetic storm (Kp) ML forecast & self-scoring ledger."""
+    now = time.time()
+    if _sw_forecast_cache["data"] is not None and now - _sw_forecast_cache["at"] < 60:
+        return _sw_forecast_cache["data"]
+    snap_path = Path("logs/models/kp_live_forecast.json")
+    try:
+        if snap_path.exists():
+            snap = json.loads(snap_path.read_text(encoding="utf-8"))
+            if now - snap.get("generated_at", 0) < 360:
+                _sw_forecast_cache["at"] = now
+                _sw_forecast_cache["data"] = snap
+                return snap
+    except (OSError, json.JSONDecodeError):
+        pass
+    try:
+        from src.analyzers.offline.space_weather_model import predict_and_score_live
+        snap = await asyncio.to_thread(predict_and_score_live, Path("logs"), Path("logs/models"), False)
+        _sw_forecast_cache["at"] = now
+        _sw_forecast_cache["data"] = snap
+        return snap
+    except Exception:
+        return {"status": "unavailable"}
+
+
 def _human_anomaly_summary(record: dict) -> tuple[str, str]:
     src = record.get("sensor_source", "unknown")
     val = record.get("value")
@@ -1457,6 +1486,7 @@ async def observatory():
         "timeline_24h": timeline[:120],
         "matrix": mat,
         "ml_probe": await research_ml_probe(),
+        "space_weather_forecast": await forecast_space_weather(),
     }
 
 

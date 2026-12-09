@@ -320,8 +320,8 @@
         }
         .proof-pills {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
             margin-top: 18px;
             padding-top: 18px;
             border-top: 1px solid var(--border);
@@ -331,6 +331,52 @@
             border: 1px solid rgba(255, 255, 255, 0.07);
             border-radius: 12px;
             padding: 12px 14px;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .proof-pill.clickable { cursor: pointer; }
+        .proof-pill.clickable:hover { border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.08); }
+
+        /* Live 1-6h Space Weather ML Forecast Card */
+        .forecast-card {
+            margin-top: 16px;
+            background: linear-gradient(135deg, rgba(110, 231, 183, 0.06), var(--bg-card) 55%);
+            border: 1px solid rgba(110, 231, 183, 0.22);
+        }
+        .forecast-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .forecast-metrics {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .forecast-box {
+            background: rgba(11, 13, 20, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .forecast-num {
+            font-family: var(--mono);
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin: 4px 0;
+        }
+        .forecast-foot {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }
         .proof-pill-title {
             font-size: 0.76rem;
@@ -650,7 +696,7 @@
         .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
 
         @media (max-width: 860px) {
-            .proof-pills, .split-grid, .evidence-grid { grid-template-columns: 1fr; }
+            .proof-pills, .forecast-metrics, .split-grid, .evidence-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -703,8 +749,12 @@
                         <div class="proof-pill-title">Does the detector actually work?</div>
                         <div class="proof-pill-val" id="pillPhysics">Checking real solar physics…</div>
                     </div>
+                    <div class="proof-pill clickable" onclick="switchTab('matrix');setMatrixMode('ml');" title="Click to view full PyTorch + LightGBM Nonlinear Probe results">
+                        <div class="proof-pill-title">Custom Neural Network check →</div>
+                        <div class="proof-pill-val" id="pillNeural">Checking PyTorch + LightGBM…</div>
+                    </div>
                     <div class="proof-pill">
-                        <div class="proof-pill-title">120-day live test (final verdict Jan 23, 2027)</div>
+                        <div class="proof-pill-title">120-day live test (Jan 23, 2027)</div>
                         <div class="proof-pill-val" id="pillStudy">Day — of 120</div>
                         <div class="progress-track"><div class="progress-fill" id="studyBar"></div></div>
                     </div>
@@ -712,6 +762,38 @@
                         <div class="proof-pill-title">Live data feeds right now</div>
                         <div class="proof-pill-val" id="pillFeeds">Checking sensors…</div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Live 1-6h Space Weather ML Forecast Card -->
+            <div class="card forecast-card" id="forecastCard">
+                <div class="forecast-top">
+                    <div>
+                        <div class="answer-kicker" style="color:var(--accent);margin-bottom:2px;">Live ML Outlook · Verified Physics Only</div>
+                        <h2 style="font-size:1.12rem;font-weight:700;">Next 1–6 Hours: Earth Geomagnetic Storm Forecast</h2>
+                    </div>
+                    <span class="badge calm" id="fcBadge">Loading…</span>
+                </div>
+                <div class="forecast-metrics">
+                    <div class="forecast-box">
+                        <div class="proof-pill-title">G1+ Storm Chance (Kp ≥ 5)</div>
+                        <div class="forecast-num" id="fcStormProb">—</div>
+                        <div class="progress-track"><div class="progress-fill" id="fcStormBar" style="background:var(--accent);"></div></div>
+                    </div>
+                    <div class="forecast-box">
+                        <div class="proof-pill-title">Active Field Chance (Kp ≥ 4)</div>
+                        <div class="forecast-num" id="fcActiveProb">—</div>
+                        <div class="progress-track"><div class="progress-fill" id="fcActiveBar" style="background:var(--accent-blue);"></div></div>
+                    </div>
+                    <div class="forecast-box">
+                        <div class="proof-pill-title">Expected Peak Kp (0–9 scale)</div>
+                        <div class="forecast-num" id="fcPeakKp">—</div>
+                        <div style="font-size:0.76rem;color:var(--text-dim);" id="fcInputs">Reading live NOAA solar wind…</div>
+                    </div>
+                </div>
+                <div class="forecast-foot">
+                    <span id="fcAccuracy">Calibrated LightGBM model · Auto-verified against real future Kp every 6 hours.</span>
+                    <span style="color:var(--text-dim);">Unrelated cross-world forecasts remain locked at 0% proven edge.</span>
                 </div>
             </div>
 
@@ -1014,10 +1096,41 @@
         }
         if (mlp && mlp.calibration && mlp.targets && mlp.targets.length) {
             const sigMl = mlp.targets.filter(r => r.p_holm < 0.05 && r.delta_skill > 0.015).length;
-            const nnNote = mlp.calibration.detected
-                ? `AI / Neural check: catches real solar storms (+${(mlp.calibration.delta_skill * 100).toFixed(1)}% out-of-sample), and finds ${sigMl === 0 ? 'no hidden signal' : sigMl + ' candidate(s)'} across independent worlds.`
-                : 'AI / Neural check: running weekly on all 7 worlds.';
-            document.getElementById('mainNeuralSub').textContent = nnNote;
+            const rowsK = mlp.rows_used ? (mlp.rows_used / 1000).toFixed(1) + 'k' : '';
+            document.getElementById('pillNeural').innerHTML = mlp.calibration.detected
+                ? `<span style="color:var(--accent);">Verified</span> · PyTorch + LGBM (${esc(rowsK)} rows): ${sigMl === 0 ? 'no hidden sync' : sigMl + ' candidate(s)'}`
+                : 'PyTorch + LightGBM running weekly';
+            document.getElementById('mainNeuralSub').textContent = mlp.calibration.detected
+                ? `Custom PyTorch Transformer + LightGBM (${rowsK} 5-min rows) catches real solar storms (+${(mlp.calibration.delta_skill * 100).toFixed(1)}% OOS) and finds ${sigMl === 0 ? 'no hidden cross-world link' : sigMl + ' candidate(s)'}.`
+                : '';
+        }
+
+        // Live 1-6h Space Weather ML Forecast
+        const sw = obs.space_weather_forecast;
+        if (sw && sw.status === 'ok') {
+            const badge = document.getElementById('fcBadge');
+            badge.textContent = sw.label || 'Quiet';
+            badge.className = 'badge ' + (sw.level === 'high' ? 'offline' : (sw.level === 'elevated' || sw.level === 'moderate' ? 'active' : 'calm'));
+            const p5 = (sw.storm_g1_prob || 0) * 100;
+            const p4 = (sw.active_kp4_prob || 0) * 100;
+            document.getElementById('fcStormProb').textContent = p5 < 1 ? '<1%' : p5.toFixed(0) + '%';
+            document.getElementById('fcActiveProb').textContent = p4 < 1 ? '<1%' : p4.toFixed(0) + '%';
+            document.getElementById('fcPeakKp').textContent = 'Kp ' + Number(sw.expected_peak_kp || 0).toFixed(1);
+            document.getElementById('fcStormBar').style.width = Math.max(2, Math.min(100, p5)).toFixed(1) + '%';
+            document.getElementById('fcActiveBar').style.width = Math.max(2, Math.min(100, p4)).toFixed(1) + '%';
+            const inp = sw.inputs || {};
+            const bzStr = inp.imf_bz_nt != null ? `Bz ${inp.imf_bz_nt} nT` : '';
+            document.getElementById('fcInputs').textContent =
+                `Now: Kp ${inp.kp_now ?? '—'} · Wind ${inp.solar_wind_speed_kms ?? '—'} km/s` + (bzStr ? ` · ${bzStr}` : '');
+            const oof = sw.oof_validation || {};
+            const lv = sw.live_verification || {};
+            let acc = `Out-of-sample (${oof.rows_evaluated || '—'}h): AUROC ${oof.kp4_auroc ?? '—'}, Brier skill +${((oof.kp4_brier_skill || 0) * 100).toFixed(1)}%`;
+            if (lv.total_scored >= 5 && lv.kp4_brier_skill != null) {
+                acc += ` · Live auto-check (${lv.total_scored} scored): MAE ${lv.peak_kp_mae} Kp`;
+            } else if (lv.total_issued) {
+                acc += ` · Live self-check: ${lv.total_issued} logged (${lv.pending_6h_verification} awaiting 6h outcome)`;
+            }
+            document.getElementById('fcAccuracy').textContent = acc;
         }
 
         // 3 simple proof pills
