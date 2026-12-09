@@ -361,6 +361,15 @@ configs:
 
 Open, continuously collected scientific time-series dataset from **[Matrix Watcher](https://matrixwatcher.space)** ([source code](https://github.com/amois3/matrixwatcher.space)), recording **7 independent real-world domains** simultaneously to test cross-domain coincidence and nonlinear predictability hypotheses with strict calibration and null controls.
 
+## Author & Project Links
+
+- **Author:** Aleksejs Moisejevs
+- **Personal Website:** [moisejevs.com](https://moisejevs.com)
+- **Live Observatory:** [matrixwatcher.space](https://matrixwatcher.space)
+- **GitHub Profile:** [github.com/amois3](https://github.com/amois3)
+- **Source Code & Notebooks:** [github.com/amois3/matrixwatcher.space](https://github.com/amois3/matrixwatcher.space)
+- **Contact:** via [moisejevs.com](https://moisejevs.com) or `amois3@users.noreply.github.com`
+
 ## Dataset Summary
 
 - **Time span:** `{months[0]}` to `{months[-1]}` (UTC)
@@ -420,6 +429,7 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=Path("config.json"))
     parser.add_argument("--out", type=Path, default=Path("exports/hf_dataset"))
     parser.add_argument("--start-month", default="2026-06")
+    parser.add_argument("--force", action="store_true", help="Re-export already cached closed months")
     args = parser.parse_args()
 
     out = args.out
@@ -434,11 +444,17 @@ def main() -> None:
     })
     print(f"Exporting months: {months}")
 
+    current_month = datetime.now(timezone.utc).strftime("%Y-%m")
     all_5m_parts = []
     for month in months:
+        dest = out / "aligned_5m" / f"{month}.parquet"
+        if dest.exists() and month < current_month and not args.force:
+            df_m = pd.read_parquet(dest)
+            print(f"  aligned_5m/{month}.parquet: cached ({len(df_m):,} rows)")
+            all_5m_parts.append(df_m)
+            continue
         df_m = export_month_5m(args.logs, month)
         if not df_m.empty:
-            dest = out / "aligned_5m" / f"{month}.parquet"
             df_m.to_parquet(dest, index=False, compression="zstd")
             print(f"  aligned_5m/{month}.parquet: {len(df_m):,} rows ({dest.stat().st_size / 1024:.1f} KB)")
             all_5m_parts.append(df_m)

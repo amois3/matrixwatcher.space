@@ -1,0 +1,12 @@
+[Unit]
+Description=Matrix Watcher weekly Parquet export and LightGBM + PyTorch Neural Probe
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/amois/matrix-watcher
+Environment=PYTHONPATH=/home/amois/matrix-watcher
+ExecStart=/home/amois/matrix-watcher-python.sh ops/export_hf_dataset.py --start-month 2026-06
+ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.ml_probe --iterations 25
+StandardOutput=journal
+StandardError=journal
+Nice=18

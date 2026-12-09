@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Matrix Watcher Parquet export and Neural Probe weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 06:30:00
+RandomizedDelaySec=180
+Persistent=true
+
+[Install]
+WantedBy=timers.target
