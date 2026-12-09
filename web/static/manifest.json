@@ -1,7 +1,7 @@
 {
-  "name": "Matrix Watcher - Anomaly Detection",
+  "name": "Matrix Watcher — Open Data Anomaly Experiment",
   "short_name": "Matrix Watcher",
-  "description": "Open observation experiment with 11 anomaly streams, one calculated covariate, four context feeds, coverage checks and cautious timing analysis.",
+  "description": "Open-source dashboard for public measurements, source coverage and cautious tests of unusual cross-domain coincidences.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",

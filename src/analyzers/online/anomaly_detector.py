@@ -190,7 +190,7 @@ class OnlineAnomalyDetector:
         robust_z_threshold: float = 3.5,
         ret_floor: float = 1.0,
         min_obs: int = 40,
-        max_points: int = 5000,
+        max_points: int = 10080,
         recompute_interval: float = 300.0,
         event_bus: "EventBus | None" = None,
         # kept for backwards compatibility with old callers/tests:
@@ -302,8 +302,12 @@ class OnlineAnomalyDetector:
                     self._latched[param] = True
                     self._anomaly_count += 1
                     direction = "above" if value > med else "below"
+                    span_s = max(0.0, ts - w[0][0]) if w else 0.0
+                    span_label = (f"{max(1, round(span_s / 86400))}d"
+                                  if span_s >= 43200
+                                  else f"{max(1, round(span_s / 3600))}h")
                     reason = (f"{value:.4g} is {abs(rz):.1f} robust-σ {direction} its "
-                              f"{int(win_s / 86400)}d median {med:.4g}")
+                              f"{span_label} median {med:.4g}")
                     sev = ("critical" if abs(rz) >= 2 * k else
                            "high" if abs(rz) >= 1.4 * k else "medium")
                     fired = AnomalyEvent(
@@ -318,7 +322,12 @@ class OnlineAnomalyDetector:
             elif abs(rz) < 0.7 * k:
                 self._latched[param] = False   # hysteresis reset
 
-        w.append((ts, value))
+        # Preserve full time-window coverage on high-frequency feeds (e.g. 2s crypto):
+        # once the buffer reaches half capacity, throttle baseline inserts to win_s / max_points
+        # so 10,080 samples span the full 7 days (~1 point/min) instead of ~2.8 hours.
+        min_step = win_s / self.max_points if self.max_points > 0 else 0.0
+        if len(w) < max(self.min_obs, self.max_points // 2) or not w or (ts - w[-1][0]) >= min_step:
+            w.append((ts, value))
         return fired
 
     def get_window_stats(self, param: str) -> dict | None:

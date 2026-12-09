@@ -17,10 +17,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..online.cluster_detector import source_domain
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
 from .shuffle_test import load_anomalies_from_logs
 
 WINDOWS = (30, 300, 900)
 DETECTOR_EPOCH = 1780254840.0
+
+
+def is_wikipedia_zero_dropout(record: dict) -> bool:
+    """Detect legacy Wikimedia stream dropouts that emitted ~0 edits/sec."""
+    if record.get("sensor_source") != "wikipedia_edits":
+        return False
+    value = record.get("value")
+    z_score = record.get("z_score")
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and value <= 0.1
+        and isinstance(z_score, (int, float))
+        and not isinstance(z_score, bool)
+        and z_score < 0
+    )
 
 
 def verified_quantum_times(logs_root: Path, days: int) -> set[float]:
@@ -36,7 +53,7 @@ def verified_quantum_times(logs_root: Path, days: int) -> set[float]:
                     except json.JSONDecodeError:
                         continue
                     ts = record.get("timestamp")
-                    if record.get("source") == "anu_quantum" and isinstance(ts, (int, float)):
+                    if record.get("source") in VERIFIED_QUANTUM_SOURCES and isinstance(ts, (int, float)):
                         verified.add(float(ts))
         except OSError:
             continue
@@ -52,8 +69,10 @@ def domain_events(records: list[dict], after: float = DETECTOR_EPOCH,
         ts, source = record.get("timestamp"), record.get("sensor_source")
         if not isinstance(ts, (int, float)) or ts < after or not source:
             continue
+        if is_wikipedia_zero_dropout(record):
+            continue
         if (source == "quantum_rng" and
-                (record.get("metadata") or {}).get("measurement_source") != "anu_quantum" and
+                (record.get("metadata") or {}).get("measurement_source") not in VERIFIED_QUANTUM_SOURCES and
                 float(ts) not in (verified_quantum or ())):
             continue
         events.append((float(ts), source_domain(source)))
@@ -132,7 +151,10 @@ def analyze(events: list[tuple[float, str]], iterations: int = 500, seed: int = 
         "domains": dict(Counter(domain for _, domain in events)),
         "method": "whole-day circular shifts per domain within each UTC month",
         "status": "exploratory_not_validated",
-        "exclusions": {"quantum_rng": "anomalies without matching ANU source provenance excluded"},
+        "exclusions": {
+            "quantum_rng": "anomalies without verified hardware quantum provenance (ANU or LFDR IDQ) excluded",
+            "wikipedia_edits": "zero-rate Wikimedia stream dropouts excluded",
+        },
         "windows": [
             {"seconds": window, "observed_episodes": count,
              "null_mean_episodes": round(sum(null) / iterations, 2),

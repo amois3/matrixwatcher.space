@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methodology | How Matrix Watcher Tests Coincidences</title>
+  <meta name="description" content="How Matrix Watcher handles event times, distinct domains, shifted-time controls, multiple comparisons and future-data validation.">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <link rel="canonical" href="https://matrixwatcher.space/methodology/">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Matrix Watcher">
+  <meta property="og:title" content="Methodology | How Matrix Watcher Tests Coincidences">
+  <meta property="og:description" content="Transparent event-time handling, domain grouping, timing controls and prospective validation rules.">
+  <meta property="og:url" content="https://matrixwatcher.space/methodology/"><meta property="og:image" content="https://matrixwatcher.space/static/og-image.png">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Methodology | How Matrix Watcher Tests Coincidences">
+  <meta name="twitter:description" content="Transparent event-time handling, domain grouping, timing controls and prospective validation rules."><meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/seo-pages.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebPage","@id":"https://matrixwatcher.space/methodology/#page","url":"https://matrixwatcher.space/methodology/","name":"Matrix Watcher methodology","description":"Methods and limitations for exploratory cross-domain event-timing analysis.","inLanguage":"en","isPartOf":{"@id":"https://matrixwatcher.space/#website"},"about":{"@id":"https://matrixwatcher.space/#app"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Matrix Watcher home">MATRIX WATCHER</a><nav class="site-nav" aria-label="Project guide"><a href="/about/">About</a><a href="/methodology/" aria-current="page">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/">Research status</a><a href="/">Live dashboard</a></nav></div></header>
+  <main id="main">
+    <p class="breadcrumb"><a href="/">Home</a> / Methodology</p>
+    <h1>How Matrix Watcher tests unusual cross-domain coincidences</h1>
+    <p class="lede">The experiment separates observing an event from deciding that it is unusual, and separates a striking overlap from evidence that it is rare under a fair comparison.</p>
+    <div class="callout"><strong>Interpretation rule:</strong> a live cluster is a descriptive observation. It is not a p-value, a cause, a simulation test or a validated forecast.</div>
+    <h2>1. Preserve what each timestamp means</h2>
+    <p>Records distinguish source event time, publication time, collection time and detection time where the provider supplies them. A missing upstream time stays unknown; the collector's clock is never substituted as if it were the event time. Delayed weekly reports and slow catalogues are not treated as real-time observations.</p>
+    <h2>2. Group related measurements into domains</h2>
+    <p>The online detector groups distinct anomaly domains within a 30-second window. Solar activity, solar wind and geomagnetic measurements share a heliophysics domain; news and Wikipedia share a human-activity domain. This reduces the chance that several correlated feeds look like several independent confirmations.</p>
+    <h2>3. Compare timing with controls</h2>
+    <p>The exploratory Evidence Lab examines three-domain episodes at 30 seconds, 5 minutes and 15 minutes. It compares observed event trains with within-month shifted-time controls and adjusts across the tested windows. The historical method was developed after some of the archive existed, so its retrospective results are exploratory rather than confirmatory.</p>
+    <p>A separate future observation-time screen was frozen before its first eligible day. It tests the same three windows only at the endpoint, uses fixed-seed timing controls, excludes whole missing days and applies a multiple-comparison correction. Its endpoint is <time datetime="2027-01-23T00:00:00Z">23 January 2027 UTC</time>. It tests coincidence in recorded observation times, not simultaneous physical causes.</p>
+    <h2>4. Keep coverage and uncertainty visible</h2>
+    <p>Coverage combines the last saved reading with collector health, observed polling and complete readings since restart. A fresh last value does not imply that every expected poll succeeded. Partial fallback readings remain visible but are excluded from analyses that require source event times. Reporting delays and within-day outages can still limit what the controls establish.</p>
+    <h2>5. Require prospective evidence before calling a signal</h2>
+    <p>Candidate rules must be written before future observations, scored on complete outcomes including misses, compared with a predeclared baseline, and independently replicated. No detector can automatically add a claim to the public findings registry. The registry currently has no independently replicated cross-domain discovery.</p>
+    <h2>Earthquake predictions</h2>
+    <p>The system collects USGS earthquakes and flags unusual seismic readings. It does not predict where the next earthquake will occur. Historical associations are not a forecast unless every region and time interval receives a probability in advance and all hits and misses are prospectively scored against a seismicity baseline. See the <a href="https://www.usgs.gov/faqs/can-you-predict-earthquakes">USGS explanation of earthquake prediction</a>.</p>
+    <nav class="page-links" aria-label="Related pages"><a href="/research/">Current study status and reports →</a><a href="/data-sources/">Data sources and timing →</a><a href="/about/">About the experiment →</a></nav>
+  </main>
+  <footer class="site-footer"><p>Methods describe the current experiment; they do not turn exploratory results into confirmed discoveries.</p><p><a href="/">Live dashboard</a> · <a href="https://github.com/amois3/matrixwatcher.space">Source code and full documentation</a></p></footer>
+</body>
+</html>

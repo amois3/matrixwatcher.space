@@ -37,7 +37,8 @@
       "interval_seconds": 300.0,
       "priority": "high",
       "custom_params": {
-        "sample_size": 512
+        "sample_size": 512,
+        "provider": "lfdr"
       }
     },
     "network": {

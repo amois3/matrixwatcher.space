@@ -29,6 +29,7 @@ class SensorHealth:
     consecutive_failures: int = 0
     total_successes: int = 0
     total_failures: int = 0
+    total_partial: int = 0
     disabled: bool = False
     disabled_reason: str | None = None
 
@@ -144,6 +145,7 @@ class HealthMonitor:
         health = self._sensors[sensor_name]
         health.status = SensorStatus.DEGRADED
         health.error_message = reason
+        health.total_partial += 1
     
     def record_failure(self, sensor_name: str, error: str | None = None) -> None:
         """Record sensor failure.
@@ -254,6 +256,7 @@ class HealthMonitor:
                 "consecutive_failures": health.consecutive_failures,
                 "total_successes": health.total_successes,
                 "total_failures": health.total_failures,
+                "total_partial": health.total_partial,
                 "last_success_ago": round(now - health.last_success, 1) if health.last_success else None,
                 "last_error": health.error_message
             }

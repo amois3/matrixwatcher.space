@@ -23,6 +23,7 @@ import logging
 from pathlib import Path
 
 from ...core.types import Event, AnomalyEvent
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
 from ...core.event_bus import EventBus
 from .anomaly_detector import OnlineAnomalyDetector
 from .threshold_detector import ThresholdDetector
@@ -138,14 +139,21 @@ class HybridDetector:
         return out
 
     def process(self, event: Event) -> list[AnomalyEvent]:
-        if event.source == "quantum_rng" and event.payload.get("source") != "anu_quantum":
+        if event.source == "quantum_rng" and event.payload.get("source") not in VERIFIED_QUANTUM_SOURCES:
             return []
         if event.source == "news" and event.payload.get("feeds_successful", 0) < 3:
             return []
+        if event.source == "wikipedia_edits":
+            quality = event.payload.get("quality") or {}
+            if quality.get("complete") is False:
+                return []
+            if event.payload.get("human_edits") == 0 and (event.payload.get("sample_seconds") or 0) >= 30.0:
+                return []
         adaptive = self.adaptive.process(event)
         if event.source == "quantum_rng":
+            src_tag = event.payload.get("source")
             for anomaly in adaptive:
-                anomaly.metadata = {**(anomaly.metadata or {}), "measurement_source": "anu_quantum"}
+                anomaly.metadata = {**(anomaly.metadata or {}), "measurement_source": src_tag}
         if event.source == "earthquake" and isinstance(event.payload.get("significant_events"), list):
             # The old max-magnitude edge latch conflates two distinct USGS IDs.
             # Keep it for legacy replay records that lack per-event IDs.

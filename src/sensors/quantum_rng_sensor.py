@@ -14,6 +14,9 @@ from ..core.event_bus import EventBus
 
 logger = logging.getLogger(__name__)
 
+VERIFIED_QUANTUM_SOURCES = frozenset({"anu_quantum", "lfdr_idq_quantum"})
+LFDR_QRNG_URL = "https://lfdr.de/qrng_api/qrng"
+
 
 class QuantumRNGSensor(BaseSensor):
     """Sensor for monitoring quantum random number generators.
@@ -27,7 +30,8 @@ class QuantumRNGSensor(BaseSensor):
         config: SensorConfig | None = None,
         event_bus: EventBus | None = None,
         sample_size: int = 1024,
-        anu_api_key: str | None = None
+        anu_api_key: str | None = None,
+        provider: str | None = None,
     ):
         """Initialize Quantum RNG Sensor.
         
@@ -36,10 +40,12 @@ class QuantumRNGSensor(BaseSensor):
             event_bus: Event bus for publishing readings
             sample_size: Number of random numbers to fetch
             anu_api_key: ANU QRNG API key for higher rate limits
+            provider: Hardware QRNG provider ("anu" or "lfdr")
         """
         super().__init__("quantum_rng", config, event_bus)
         self.sample_size = sample_size
         self.anu_api_key = anu_api_key
+        self.provider = (provider or "anu").lower()
         
         # Use authenticated endpoint if API key provided
         if anu_api_key:
@@ -47,22 +53,52 @@ class QuantumRNGSensor(BaseSensor):
         else:
             self.anu_url = "https://qrng.anu.edu.au/API/jsonI.php"
         
-        self.current_source = "anu_quantum"
+        self.current_source = "lfdr_idq_quantum" if self.provider == "lfdr" else "anu_quantum"
     
     async def collect(self) -> SensorReading:
-        """Collect quantum random numbers and analyze."""
-        numbers = await self._fetch_anu_quantum()
+        """Collect hardware quantum random numbers and analyze."""
+        if self.provider == "lfdr":
+            numbers = await self._fetch_lfdr_quantum()
+            source_tag = "lfdr_idq_quantum"
+            provider_label = "LFDR"
+        else:
+            numbers = await self._fetch_anu_quantum()
+            source_tag = "anu_quantum"
+            provider_label = "ANU"
         if len(numbers) != self.sample_size or any(type(n) is not int or not 0 <= n <= 255 for n in numbers):
-            raise ValueError("ANU returned an incomplete or invalid uint8 sample")
+            raise ValueError(f"{provider_label} returned an incomplete or invalid uint8 sample")
         
         # Analyze randomness
         analysis = self._analyze_randomness(numbers)
-        analysis["source"] = "anu_quantum"
+        analysis["source"] = source_tag
+        analysis["quality"] = {"complete": True}
         
         return SensorReading.create(
             source="quantum_rng",
             data=analysis
         )
+
+    async def _fetch_lfdr_quantum(self) -> list[int]:
+        """Fetch hardware optical QRNG bytes from LFDR (ID Quantique Quantis)."""
+        headers = {"User-Agent": "MatrixWatcher/1.0 (+https://matrixwatcher.space)"}
+        params = {"length": self.sample_size, "format": "HEX"}
+        async with aiohttp.ClientSession(headers=headers) as session:
+            async with session.get(
+                LFDR_QRNG_URL,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=15),
+            ) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"LFDR QRNG returned HTTP {response.status}")
+                data = await response.json()
+                hex_str = data.get("qrn")
+                if not isinstance(hex_str, str) or len(hex_str) != self.sample_size * 2:
+                    raise ValueError("LFDR returned an incomplete or invalid hex payload")
+                try:
+                    raw = bytes.fromhex(hex_str)
+                except ValueError as exc:
+                    raise ValueError("LFDR returned invalid hex data") from exc
+                return list(raw)
     
     def _analyze_randomness(self, numbers: list[int]) -> dict[str, Any]:
         """Analyze random numbers for patterns.

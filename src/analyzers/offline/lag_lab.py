@@ -18,7 +18,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .evidence import DETECTOR_EPOCH, _holm_adjust, verified_quantum_times
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from .evidence import DETECTOR_EPOCH, _holm_adjust, is_wikipedia_zero_dropout, verified_quantum_times
 from .shuffle_test import load_anomalies_from_logs
 
 # Freeze the candidate family before running the scheduled historical search.
@@ -47,8 +48,10 @@ def source_episodes(records: list[dict], after: float, verified_quantum: set[flo
         source, ts = record.get("sensor_source"), record.get("timestamp")
         if not source or not isinstance(ts, (int, float)) or ts < after:
             continue
+        if is_wikipedia_zero_dropout(record):
+            continue
         if source == "quantum_rng" and (
-            (record.get("metadata") or {}).get("measurement_source") != "anu_quantum"
+            (record.get("metadata") or {}).get("measurement_source") not in VERIFIED_QUANTUM_SOURCES
             and float(ts) not in verified_quantum
         ):
             continue
@@ -75,19 +78,33 @@ def match_count(source: list[float], target: list[float], lag_min: int, lag_max:
     return count
 
 
-def shifted_days(times: list[float], rng: random.Random) -> list[float]:
-    """Shift target days per month while preserving within-day timing and bursts."""
+def shifted_days(
+    times: list[float],
+    rng: random.Random,
+    month_bounds: dict[tuple[int, int], tuple[int, int]] | None = None,
+) -> list[float]:
+    """Shift target days within each month's observed day span.
+
+    Using the observed day span prevents shifting events into unobserved future
+    days of an incomplete current month (which would artificially depress the
+    null expectation and inflate false positives).
+    """
     groups: dict[tuple[int, int], list[float]] = defaultdict(list)
     for ts in times:
         dt = datetime.fromtimestamp(ts, timezone.utc)
         groups[(dt.year, dt.month)].append(ts)
     result = []
     for (year, month), group in groups.items():
-        start = datetime(year, month, 1, tzinfo=timezone.utc).timestamp()
-        next_month = datetime(year + (month == 12), month % 12 + 1, 1, tzinfo=timezone.utc).timestamp()
-        days = round((next_month - start) / 86400)
+        if month_bounds and (year, month) in month_bounds:
+            first_day, last_day = month_bounds[(year, month)]
+        else:
+            first_day = min(int(ts // 86400) for ts in group)
+            last_day = max(int(ts // 86400) for ts in group)
+        start = first_day * 86400
+        days = max(1, last_day - first_day + 1)
+        span = days * 86400
         offset = rng.randrange(days) * 86400
-        result.extend(start + (ts - start + offset) % (days * 86400) for ts in group)
+        result.extend(start + ((ts - start + offset) % span) for ts in group)
     return sorted(result)
 
 
@@ -95,10 +112,16 @@ def analyze(episodes: dict[str, list[float]], iterations: int = 500, seed: int =
     if iterations < 1:
         raise ValueError("iterations must be positive")
     rng = random.Random(seed)
+    month_days: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for times in episodes.values():
+        for ts in times:
+            dt = datetime.fromtimestamp(ts, timezone.utc)
+            month_days[(dt.year, dt.month)].append(int(ts // 86400))
+    month_bounds = {key: (min(ds), max(ds)) for key, ds in month_days.items()}
     rows = []
     for source, target, role in PAIRS:
         a, b = episodes.get(source, []), episodes.get(target, [])
-        null_targets = [shifted_days(b, rng) for _ in range(iterations)] if a and b else []
+        null_targets = [shifted_days(b, rng, month_bounds) for _ in range(iterations)] if a and b else []
         for low, high in WINDOWS:
             observed = match_count(a, b, low, high)
             null = [match_count(a, shifted, low, high) for shifted in null_targets]

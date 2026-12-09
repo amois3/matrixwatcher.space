@@ -48,7 +48,7 @@ from src.sensors.fireball_sensor import FireballSensor
 from src.sensors.ripe_atlas_sensor import RipeAtlasSensor
 from src.sensors.weather_grid_sensor import WeatherGridSensor
 from src.sensors.remote_stations_sensor import RemoteStationsSensor
-from src.sensors.quantum_rng_sensor import QuantumRNGSensor
+from src.sensors.quantum_rng_sensor import QuantumRNGSensor, VERIFIED_QUANTUM_SOURCES
 from src.monitoring import HealthMonitor, AlertingSystem
 from src.monitoring.auto_calibrator import get_auto_calibrator
 
@@ -114,6 +114,7 @@ class MatrixWatcher:
         self._pipeline_stats = {
             "started_at": time.time(), "events_processed": 0,
             "anomalies_detected": 0, "clusters_persisted": 0,
+            "events_dropped": 0, "last_event_drop_at": None,
             "errors": 0, "last_error": None, "last_error_at": None,
             "last_event_at": None,
         }
@@ -470,7 +471,7 @@ class MatrixWatcher:
         """Handle all observations on one event loop, in arrival order."""
         self._pipeline_stats["events_processed"] += 1
         self._pipeline_stats["last_event_at"] = time.time()
-        if event.source == "quantum_rng" and event.payload.get("source") != "anu_quantum":
+        if event.source == "quantum_rng" and event.payload.get("source") not in VERIFIED_QUANTUM_SOURCES:
             # Legacy fallback samples are atmospheric/local entropy, not ANU
             # quantum measurements. Never train or correlate on them.
             self._write_pipeline_status()
@@ -962,9 +963,16 @@ class MatrixWatcher:
         # Quantum RNG Sensor
         sensor_cfg = self.config.sensors.get("quantum_rng")
         if sensor_cfg and sensor_cfg.enabled:
-            sample_size = sensor_cfg.custom_params.get("sample_size", 1024) if sensor_cfg.custom_params else 1024
+            params = sensor_cfg.custom_params or {}
+            sample_size = params.get("sample_size", 1024)
+            provider = params.get("provider", "anu")
             anu_api_key = self.config.api_keys.get("anu_qrng")
-            qrng_sensor = QuantumRNGSensor(event_bus=self.event_bus, sample_size=sample_size, anu_api_key=anu_api_key)
+            qrng_sensor = QuantumRNGSensor(
+                event_bus=self.event_bus,
+                sample_size=sample_size,
+                anu_api_key=anu_api_key,
+                provider=provider,
+            )
             self._sensors["quantum_rng"] = qrng_sensor
             self.health_monitor.register_sensor("quantum_rng")
             
@@ -1000,10 +1008,22 @@ class MatrixWatcher:
     def _setup_event_handlers(self):
         """Set up event bus handlers."""
         def on_data(event):
-            if self._loop and self._loop.is_running():
-                self._loop.call_soon_threadsafe(self._process_data_event, event)
-            else:
-                logger.error("Data event arrived while processing loop was stopped")
+            # call_soon_threadsafe also queues callbacks while the loop is
+            # between run_until_complete turns. Checking is_running() here
+            # dropped valid observations during that small transition window.
+            if self._loop and not self._loop.is_closed():
+                try:
+                    self._loop.call_soon_threadsafe(self._process_data_event, event)
+                    return
+                except RuntimeError:
+                    # The loop can close between is_closed() and scheduling.
+                    pass
+            self._pipeline_stats["events_dropped"] += 1
+            self._pipeline_stats["last_event_drop_at"] = time.time()
+            logger.error(
+                "Data event could not be queued for analysis (loop unavailable): %s",
+                getattr(event, "source", "unknown"),
+            )
         
         self.event_bus.subscribe(on_data, event_types=[EventType.DATA])
     

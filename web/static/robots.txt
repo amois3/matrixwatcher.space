@@ -1,50 +1,45 @@
-# Matrix Watcher — robots.txt
-# We WANT search engines and AI assistants to read, index, and cite this site.
-
+# Public HTML pages and static assets are available to search and AI crawlers.
+# Keep private/internal API responses out of crawler queues and search indexes.
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /logs/
+Disallow: /private/
+Disallow: /docs
+Disallow: /redoc
+Disallow: /openapi.json
+Disallow: /sw.js
 
-# --- AI / LLM crawlers: explicitly welcome (GEO) ---
+# Search and assistant crawlers. Training and search products use separate bots;
+# these rules permit discovery while keeping internal JSON APIs out of crawl.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: YandexBot
 User-agent: GPTBot
-Allow: /
 User-agent: OAI-SearchBot
-Allow: /
 User-agent: ChatGPT-User
-Allow: /
 User-agent: ClaudeBot
-Allow: /
+User-agent: Claude-SearchBot
+User-agent: Claude-User
 User-agent: Claude-Web
-Allow: /
 User-agent: anthropic-ai
-Allow: /
 User-agent: PerplexityBot
-Allow: /
 User-agent: Perplexity-User
-Allow: /
 User-agent: Google-Extended
-Allow: /
 User-agent: Applebot
-Allow: /
 User-agent: Applebot-Extended
-Allow: /
 User-agent: Bytespider
-Allow: /
 User-agent: CCBot
-Allow: /
 User-agent: cohere-ai
-Allow: /
 User-agent: Meta-ExternalAgent
 Allow: /
-
-# --- Classic search engines ---
-User-agent: Googlebot
-Allow: /
-User-agent: Bingbot
-Allow: /
-User-agent: DuckDuckBot
-Allow: /
-User-agent: YandexBot
-Allow: /
+Disallow: /api/
+Disallow: /logs/
+Disallow: /private/
+Disallow: /docs
+Disallow: /redoc
+Disallow: /openapi.json
+Disallow: /sw.js
 
 Sitemap: https://matrixwatcher.space/sitemap.xml

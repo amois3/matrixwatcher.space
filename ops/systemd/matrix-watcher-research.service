@@ -8,6 +8,7 @@ ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.quality_
 ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.lag_lab --days 120 --iterations 500
 ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.ripe_baseline
 ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.prospective_multiscale
+ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.pairwise_matrix --days 120 --iterations 400
 StandardOutput=journal
 StandardError=journal
 Nice=15

@@ -107,6 +107,34 @@ class HTTPSRedirectMiddleware(BaseHTTPMiddleware):
 
 app.add_middleware(HTTPSRedirectMiddleware)
 
+
+class CanonicalHostMiddleware(BaseHTTPMiddleware):
+    """Redirect the www alias to the canonical apex domain."""
+
+    async def dispatch(self, request: Request, call_next):
+        if request.url.hostname == "www.matrixwatcher.space":
+            canonical_url = request.url.replace(
+                scheme="https", netloc="matrixwatcher.space"
+            )
+            return RedirectResponse(str(canonical_url), status_code=301)
+        return await call_next(request)
+
+
+app.add_middleware(CanonicalHostMiddleware)
+
+
+class NoIndexApiMiddleware(BaseHTTPMiddleware):
+    """Keep live JSON endpoints out of search indexes; HTML guides are canonical."""
+
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        return response
+
+
+app.add_middleware(NoIndexApiMiddleware)
+
 # WebSocket connections
 connected_clients: list[WebSocket] = []
 
@@ -948,6 +976,34 @@ async def root():
     return FileResponse("web/static/index.html")
 
 
+_SEO_PAGES = {
+    "about": "web/static/seo/about.html",
+    "methodology": "web/static/seo/methodology.html",
+    "data-sources": "web/static/seo/data-sources.html",
+    "research": "web/static/seo/research.html",
+}
+
+
+@app.get("/about/", include_in_schema=False)
+async def about_page():
+    return FileResponse(_SEO_PAGES["about"], headers={"Cache-Control": "public, max-age=900"})
+
+
+@app.get("/methodology/", include_in_schema=False)
+async def methodology_page():
+    return FileResponse(_SEO_PAGES["methodology"], headers={"Cache-Control": "public, max-age=900"})
+
+
+@app.get("/data-sources/", include_in_schema=False)
+async def data_sources_page():
+    return FileResponse(_SEO_PAGES["data-sources"], headers={"Cache-Control": "public, max-age=900"})
+
+
+@app.get("/research/", include_in_schema=False)
+async def research_page():
+    return FileResponse(_SEO_PAGES["research"], headers={"Cache-Control": "public, max-age=900"})
+
+
 @app.get("/sw.js")
 async def service_worker():
     """Serve at origin root so the installed PWA is controlled at / too."""
@@ -1132,6 +1188,277 @@ async def research_prospective_multiscale():
 async def research_findings():
     """Manually published findings with independent replication evidence."""
     return {"status": "published_registry", "findings": web_push.public_findings()}
+
+@app.get("/api/research/matrix")
+async def research_matrix():
+    """Pairwise 7x7 cross-domain coincidence and lag matrix."""
+    try:
+        report = json.loads(Path("logs/research/matrix.json").read_text())
+        if time.time() - report.get("generated_at", 0) > 172800:
+            return {"status": "stale", "generated_at": report.get("generated_at")}
+        return report
+    except (OSError, json.JSONDecodeError):
+        return {"status": "unavailable"}
+
+
+@app.get("/api/research/ml-probe")
+async def research_ml_probe():
+    """Walk-forward nonlinear ML cross-domain probe results."""
+    try:
+        return json.loads(Path("logs/research/ml_probe.json").read_text())
+    except (OSError, json.JSONDecodeError):
+        return {"status": "not_run_yet"}
+
+
+def _human_anomaly_summary(record: dict) -> tuple[str, str]:
+    src = record.get("sensor_source", "unknown")
+    val = record.get("value")
+    z = record.get("z_score")
+    meta = record.get("metadata") or {}
+    direction = "jump" if (isinstance(z, (int, float)) and z >= 0) else "drop"
+    if src == "earthquake":
+        place = meta.get("place") or "Global"
+        mag = f"M{val:.1f}" if isinstance(val, (int, float)) else "M4.5+"
+        return f"Earthquake {mag} — {place}", "Recorded by USGS global seismic network"
+    if src == "crypto":
+        param = str(record.get("parameter") or "")
+        asset = "Ethereum" if "eth" in param.lower() else "Bitcoin"
+        if isinstance(val, (int, float)):
+            verb = "jumped" if val >= 0 else "dropped"
+            return f"{asset} {verb} {abs(val):.2f}% in 1 hour", "Much sharper move than its normal pace this week"
+        return f"{asset} unusual price swing", "Sharper move than normal this week"
+    if src == "solar_wind":
+        param = str(record.get("parameter") or "").split(".")[-1]
+        labels = {"speed": "speed", "density": "density", "bt": "magnetic strength", "bz_gsm": "magnetic tilt", "bz_south": "southward tilt"}
+        nice = labels.get(param, param)
+        return f"Solar wind {nice} {direction}", "Space weather reading jumped outside its weekly range"
+    if src == "space_weather":
+        return "Geomagnetic storm on Earth", "Earth's magnetic field was disturbed (NOAA Kp storm)"
+    if src == "solar_activity":
+        return "Solar flare / radiation surge", "Elevated solar activity detected by NOAA"
+    if src == "quantum_rng":
+        return "Quantum randomness fluctuation", "Rare statistical tail in hardware optical quantum numbers"
+    if src == "blockchain":
+        return "Unusual blockchain block timing", "Ethereum or Bitcoin blocks arrived noticeably slower or faster than normal"
+    if src == "wikipedia_edits":
+        return "Global Wikipedia editing surge", "Sharp burst in human edits across all Wikipedia languages"
+    if src == "news":
+        return "Breaking world news burst", "Unusually high volume of new stories across global news feeds"
+    if src == "weather":
+        return "Sharp weather shift", "Noticeable pressure or temperature swing outside the weekly norm"
+    if src == "volcanic_activity":
+        return "Volcanic activity report", "New USGS / Smithsonian weekly volcanic update"
+    return f"{src.replace('_', ' ').title()} spike", "Reading stepped outside its normal weekly range"
+
+
+def _domain_live_metric(logs: Path, domain_id: str, now: float) -> str:
+    if domain_id == "heliophysics":
+        sw = _latest_reading(logs, "solar_wind", now) or {}
+        sp = _latest_reading(logs, "space_weather", now) or {}
+        parts = []
+        if isinstance(sw.get("speed"), (int, float)):
+            parts.append(f"Wind {sw['speed']:.0f} km/s")
+        kp = sp.get("kp_index")
+        if kp is None and isinstance(sp.get("geomagnetic"), dict):
+            kp = sp["geomagnetic"].get("kp_index")
+        if isinstance(kp, (int, float)):
+            parts.append(f"Kp {kp:.1f}")
+        return " · ".join(parts) if parts else "Monitoring NOAA feeds"
+    if domain_id == "geophysics":
+        eq = _latest_reading(logs, "earthquake", now) or {}
+        cnt = eq.get("count")
+        max_m = eq.get("max_magnitude")
+        if isinstance(cnt, int) and cnt > 0 and isinstance(max_m, (int, float)) and max_m > 0:
+            return f"USGS 1h: {cnt} events (max M{max_m:.1f})"
+        return "USGS M4.5+ watch: quiet last hour"
+    if domain_id == "atmosphere":
+        wg = _latest_reading(logs, "weather_grid", now) or {}
+        cells = wg.get("cells")
+        if isinstance(cells, list) and cells:
+            temps = [c.get("temperature_celsius") for c in cells if isinstance(c, dict) and isinstance(c.get("temperature_celsius"), (int, float))]
+            if temps:
+                return f"{len(temps)}-city grid: {min(temps):.0f}°C to {max(temps):.0f}°C"
+        w = _latest_reading(logs, "weather", now) or {}
+        if isinstance(w.get("temperature_celsius"), (int, float)):
+            return f"NYC {w['temperature_celsius']:.1f}°C · {w.get('pressure_hpa', '—')} hPa"
+        return "Global weather stations active"
+    if domain_id == "quantum":
+        q = _latest_reading(logs, "quantum_rng", now) or {}
+        src = q.get("source")
+        score = q.get("randomness_score")
+        if src in ("anu_quantum", "lfdr_idq_quantum") and isinstance(score, (int, float)):
+            hw = "LFDR IDQ optical" if src == "lfdr_idq_quantum" else "ANU vacuum"
+            return f"{hw} · score {score:.3f}"
+        return "Hardware QRNG offline"
+    if domain_id == "markets":
+        c = _latest_reading(logs, "crypto", now) or {}
+        btc = c.get("btcusdt.price")
+        eth = c.get("ethusdt.price")
+        pairs = c.get("pairs")
+        if isinstance(pairs, dict):
+            if btc is None and isinstance(pairs.get("BTCUSDT"), dict):
+                btc = pairs["BTCUSDT"].get("price")
+            if eth is None and isinstance(pairs.get("ETHUSDT"), dict):
+                eth = pairs["ETHUSDT"].get("price")
+        parts = []
+        if isinstance(btc, (int, float)):
+            parts.append(f"BTC ${btc:,.0f}")
+        if isinstance(eth, (int, float)):
+            parts.append(f"ETH ${eth:,.0f}")
+        return " · ".join(parts) if parts else "Binance live feed"
+    if domain_id == "blockchain":
+        b = _latest_reading(logs, "blockchain", now) or {}
+        nets = b.get("networks") if isinstance(b.get("networks"), dict) else {}
+        eth = nets.get("ethereum") if isinstance(nets.get("ethereum"), dict) else {}
+        btc = nets.get("bitcoin") if isinstance(nets.get("bitcoin"), dict) else {}
+        parts = []
+        if isinstance(eth.get("block_interval_sec"), (int, float)):
+            parts.append(f"ETH {eth['block_interval_sec']:.1f}s/blk")
+        elif isinstance(eth.get("block_height"), int):
+            parts.append(f"ETH #{eth['block_height']:,}")
+        if isinstance(btc.get("block_interval_sec"), (int, float)):
+            parts.append(f"BTC {btc['block_interval_sec']/60:.1f}m/blk")
+        elif isinstance(btc.get("block_height"), int):
+            parts.append(f"BTC #{btc['block_height']:,}")
+        return " · ".join(parts) if parts else "ETH & BTC mempool/blocks"
+    if domain_id == "human_activity":
+        wk = _latest_reading(logs, "wikipedia_edits", now) or {}
+        eps = wk.get("edits_per_sec")
+        if isinstance(eps, (int, float)) and eps > 0.1:
+            return f"Wikipedia {eps:.1f} human edits/s"
+        return "Wikipedia & 4 global news feeds"
+    return "Active"
+
+
+@app.get("/api/observatory")
+async def observatory():
+    """Unified, plain-language observatory snapshot for the main dashboard."""
+    from datetime import timezone
+    from src.analyzers.offline.evidence import is_wikipedia_zero_dropout
+    from src.analyzers.online.cluster_detector import source_domain
+
+    now = time.time()
+    logs = Path("logs")
+    cov = await coverage()
+    ev = await evidence()
+    lags = await research_lags()
+    prosp = await research_prospective_multiscale()
+    mat = await research_matrix()
+    findings = web_push.public_findings()
+
+    # Load clean non-dropout anomalies from last 24h
+    cutoff = now - 86400
+    timeline = []
+    counts_24h: dict[str, int] = {}
+    for offset in (0, 1):
+        day_str = datetime.fromtimestamp(now - offset * 86400, tz=timezone.utc).strftime("%Y-%m-%d")
+        p = logs / "anomalies" / f"{day_str}.jsonl"
+        if not p.exists():
+            continue
+        try:
+            for line in p.open(encoding="utf-8"):
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if "cluster" in rec or is_wikipedia_zero_dropout(rec):
+                    continue
+                ts = rec.get("observed_at") or rec.get("timestamp")
+                if not isinstance(ts, (int, float)) or ts < cutoff:
+                    continue
+                src = rec.get("sensor_source")
+                if not src or src == "wikimedia_edits":
+                    continue
+                dom = source_domain(src)
+                counts_24h[dom] = counts_24h.get(dom, 0) + 1
+                title, detail = _human_anomaly_summary(rec)
+                sev = (rec.get("metadata") or {}).get("severity", "medium")
+                timeline.append({
+                    "timestamp": ts,
+                    "domain": dom,
+                    "source": src,
+                    "title": title,
+                    "detail": detail,
+                    "severity": sev,
+                })
+        except OSError:
+            continue
+    timeline.sort(key=lambda x: x["timestamp"], reverse=True)
+
+    domain_specs = [
+        ("heliophysics", "Space & Sun", "Solar wind, flares & Earth's magnetic field (NOAA)", ("solar_wind", "space_weather", "solar_activity")),
+        ("geophysics", "Earth & Seismic", "Global M4.5+ earthquakes & volcanic bulletins (USGS)", ("earthquake", "volcanic_activity")),
+        ("atmosphere", "Atmosphere", "Global 6-city grid & regional weather stations", ("weather", "weather_grid", "remote_stations")),
+        ("quantum", "Quantum Noise", "Hardware optical quantum random number generator", ("quantum_rng",)),
+        ("markets", "Global Markets", "2-second BTC & ETH volatility tracking (Binance)", ("crypto",)),
+        ("blockchain", "Blockchain", "Ethereum & Bitcoin block timing networks", ("blockchain",)),
+        ("human_activity", "Human Pulse", "Global Wikipedia human edits & world news RSS", ("wikipedia_edits", "news")),
+    ]
+    sensors_cov = cov.get("sensors") or {}
+    domains = []
+    for dom_id, label, desc, sensor_names in domain_specs:
+        statuses = [sensors_cov.get(s, {}).get("status", "missing") for s in sensor_names]
+        if all(st in ("missing", "stale", "disabled") for st in statuses):
+            state = "offline"
+        elif any(st in ("partial", "stale", "missing") for st in statuses):
+            state = "degraded"
+        elif counts_24h.get(dom_id, 0) > 0:
+            state = "active"
+        else:
+            state = "calm"
+        domains.append({
+            "id": dom_id,
+            "name": label,
+            "description": desc,
+            "status": state,
+            "anomalies_24h": counts_24h.get(dom_id, 0),
+            "live_metric": _domain_live_metric(logs, dom_id, now),
+            "sensors": {s: sensors_cov.get(s, {}) for s in sensor_names if s in sensors_cov},
+        })
+
+    # Plain-language verdict
+    cal = (mat.get("calibration") if isinstance(mat, dict) else None) or {}
+    if not cal.get("observed") and isinstance(lags, dict):
+        for t in lags.get("tests", []):
+            if t.get("source") == "solar_wind" and t.get("target") == "space_weather" and t.get("lag_max_seconds") == 21600:
+                cal = {
+                    "observed": t.get("observed_matches", 0),
+                    "null_mean": t.get("null_mean_matches"),
+                    "ratio": round(t["observed_matches"] / t["null_mean_matches"], 2) if t.get("null_mean_matches") else None,
+                    "p_value": t.get("p_value"),
+                    "detected": (t.get("p_holm", 1.0) < 0.05),
+                }
+                break
+
+    ev_windows = (ev.get("windows") if isinstance(ev, dict) else None) or []
+    sim_sig = 0
+    if isinstance(mat, dict) and isinstance(mat.get("simultaneous_pairs"), list):
+        sim_sig = sum(1 for row in mat["simultaneous_pairs"] if (row.get("p_holm") or 1.0) < 0.05)
+
+    return {
+        "updated_at": now,
+        "verdict": {
+            "physics_control_detected": bool(cal.get("detected")),
+            "physics_control_ratio": cal.get("ratio"),
+            "physics_control_observed": cal.get("observed"),
+            "physics_control_null": cal.get("null_mean"),
+            "physics_control_p": cal.get("p_value"),
+            "unexplained_findings_count": len(findings),
+            "pairwise_significant_count": sim_sig,
+            "evidence_windows": ev_windows,
+            "study_days_complete": prosp.get("complete_days") if isinstance(prosp, dict) else None,
+            "study_days_total": 120,
+            "study_end_utc": "2027-01-23",
+            "study_status": prosp.get("status") if isinstance(prosp, dict) else "unknown",
+            "pipeline_status": (cov.get("pipeline") or {}).get("status", "unknown"),
+            "events_processed": (cov.get("pipeline") or {}).get("events_processed"),
+        },
+        "domains": domains,
+        "timeline_24h": timeline[:120],
+        "matrix": mat,
+        "ml_probe": await research_ml_probe(),
+    }
+
 
 
 @app.get("/api/context/fireballs")

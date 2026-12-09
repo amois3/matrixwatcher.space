@@ -18,6 +18,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
 from .evidence import _holm_adjust, count_episodes
 from .quality_atlas import scan_day
 from .shuffle_test import load_anomalies_from_logs
@@ -90,7 +91,7 @@ def eligible_observations(records: list[dict], days: dict[str, set[date]]) -> tu
         if _day(ts) not in days[domain]:
             excluded["ineligible_day"] += 1
             continue
-        if source == "quantum_rng" and (record.get("metadata") or {}).get("measurement_source") != "anu_quantum":
+        if source == "quantum_rng" and (record.get("metadata") or {}).get("measurement_source") not in VERIFIED_QUANTUM_SOURCES:
             excluded["unverified_quantum"] += 1
             continue
         if source == "earthquake":

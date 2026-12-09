@@ -1,26 +1,36 @@
 # Matrix Watcher
 
-> https://matrixwatcher.space is a public observation experiment. It publishes source coverage and timing controls alongside unusual events. No cross-domain discovery or predictive signal has been independently validated.
+> Matrix Watcher is an open-source public-data experiment that checks source quality and tests whether unusual events in distinct domains overlap more often than timing controls would suggest. No cross-domain discovery or reliable prediction has been independently confirmed.
+
+## Canonical pages
+
+- Project overview: https://matrixwatcher.space/about/
+- Analysis methods and limitations: https://matrixwatcher.space/methodology/
+- Data sources, roles and timing caveats: https://matrixwatcher.space/data-sources/
+- Current research status and reports: https://matrixwatcher.space/research/
+- Live dashboard: https://matrixwatcher.space/
 
 ## Current system
 
-- The live configuration monitors 16 sources: 11 anomaly-eligible streams, one locally calculated earth-tide covariate and four context feeds. Sources that share a physical domain or API are not independent tests.
-- The context feeds are delayed NASA fireball reports, paired RIPE Atlas K-root/F-root probes, six-city Open-Meteo model estimates and physical airport METAR reports from New York, Riga, São Paulo, Cape Town, Tokyo and Sydney. Context feeds never add anomaly-cluster votes. Model estimates, station temperatures and airport altimeter settings are different measurements.
-- An unavailable or partial source is a coverage issue. ANU hardware samples are required for the quantum stream; other entropy is never labelled quantum. Wikipedia history replay is bounded and exposes gaps.
-- Live clusters count distinct domains within 30 seconds. A cluster level is a descriptive coincidence count, not a p-value or proof of causation.
+- The live configuration has 16 sources: 11 anomaly-eligible streams, one locally calculated earth-tide covariate, and four context feeds. Related feeds can share a physical process or upstream service and are not independent tests.
+- Live clusters count distinct domains in a 30-second window. Cluster levels are descriptive counts, not p-values, proof of causation or calibrated probabilities.
+- Source-event time, publication time, collection time and detection time are kept distinct when available. Unknown upstream event times remain unknown.
+- Partial or delayed readings are coverage issues. Aggregate blockchain fallbacks do not provide per-block event times and are excluded from block-interval analysis.
+- The dashboard uses exploratory historical timing controls. Future-data studies are frozen and do not publish interim significance tests. No rule is automatically promoted into the public findings registry.
+- Earthquake data are observations, not a prediction of the time, location or magnitude of the next earthquake. Do not use this site for safety decisions.
 
-## Research status
+## Research and evidence
 
-- Evidence Lab compares 30-second, 5-minute and 15-minute three-domain episodes with within-month shifted-time controls. Historical results are exploratory.
-- Observation Atlas estimates sampling opportunity for selectable 30-second, 5-minute, 15-minute and 1-hour hypothetical event durations, not detector power or joint-source availability. Lag Lab tests twelve predefined source/lag comparisons with a timing control and multiple-comparison correction.
-- A 120-day future-data lag screen and a five-rule Forecast Audit run from 2026-09-24 to 2027-01-22 UTC. The forecast diary scores binary outcomes only when target coverage is adequate. No rule is automatically promoted to a validated public signal.
-- A separate observation-time coincidence screen is frozen for 2026-09-25 to 2027-01-23 UTC. New anomaly records keep distinct source-event, publication, observation and detection clocks where available; absent upstream times remain null. Three windows are tested only at the endpoint, with whole missing days excluded from the timing control. Day-level coverage matching cannot remove within-day outages or reporting delays. This is an exploratory screen, not an automatic discovery.
-- Historical collection and processing gaps remain in the archive despite repaired code. A quiet dashboard cannot, by itself, rule out a short or delayed event.
+- Exploratory Evidence Lab report: https://matrixwatcher.space/api/evidence
+- Observation quality report: https://matrixwatcher.space/api/research/quality
+- Lag comparisons: https://matrixwatcher.space/api/research/lags
+- Frozen future coincidence screen: https://matrixwatcher.space/api/research/prospective-multiscale
+- Forecast audit: https://matrixwatcher.space/api/research/forecast-audit
+- Public findings registry: https://matrixwatcher.space/api/research/findings
 
-## Links
+The API URLs above serve dashboard data; the canonical human-readable explanations are the HTML pages listed above. Historical gaps remain in the archive. A quiet dashboard does not prove that no short, delayed or unobserved event occurred.
 
-- Dashboard: https://matrixwatcher.space/
-- Full current methods and limitations: https://github.com/amois3/matrixwatcher.space/blob/main/README.md
-- Live coverage: https://matrixwatcher.space/api/coverage
-- Historical timing-control report: https://matrixwatcher.space/api/evidence
-- Future observation-time screen: https://matrixwatcher.space/api/research/prospective-multiscale
+## Project sources
+
+- Repository and full documentation: https://github.com/amois3/matrixwatcher.space
+- Maintainer: Aleksejs Moisejevs

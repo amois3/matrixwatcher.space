@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Sources | Matrix Watcher Public Measurements</title>
+  <meta name="description" content="A transparent register of Matrix Watcher's 16 public-data sources, their role in the experiment and important timing or coverage limits.">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+  <link rel="canonical" href="https://matrixwatcher.space/data-sources/">
+  <meta property="og:type" content="article"><meta property="og:site_name" content="Matrix Watcher">
+  <meta property="og:title" content="Data Sources | Matrix Watcher Public Measurements">
+  <meta property="og:description" content="Sixteen public measurement feeds, separated into anomaly streams, one calculated covariate and context-only sources.">
+  <meta property="og:url" content="https://matrixwatcher.space/data-sources/"><meta property="og:image" content="https://matrixwatcher.space/static/og-image.png">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Data Sources | Matrix Watcher Public Measurements">
+  <meta name="twitter:description" content="Sixteen public measurement feeds, separated into anomaly streams, one calculated covariate and context-only sources."><meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/static/seo-pages.css">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebPage","@id":"https://matrixwatcher.space/data-sources/#page","url":"https://matrixwatcher.space/data-sources/","name":"Matrix Watcher data sources","description":"Public data sources, analytical roles and limitations in Matrix Watcher.","inLanguage":"en","isPartOf":{"@id":"https://matrixwatcher.space/#website"},"about":{"@id":"https://matrixwatcher.space/#app"}}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Matrix Watcher home">MATRIX WATCHER</a><nav class="site-nav" aria-label="Project guide"><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/" aria-current="page">Data sources</a><a href="/research/">Research status</a><a href="/">Live dashboard</a></nav></div></header>
+  <main id="main">
+    <p class="breadcrumb"><a href="/">Home</a> / Data sources</p>
+    <h1>Matrix Watcher data sources and coverage</h1>
+    <p class="lede">The live configuration contains 16 sources. Eleven may create anomaly events, one is a calculated covariate, and four provide context only. A source count is not a count of independent experiments.</p>
+    <div class="callout"><strong>Timing matters:</strong> source event time, report publication time and collector observation time are different. The dashboard keeps them separate when the source provides enough information.</div>
+    <h2>Streams that can produce anomaly events</h2>
+    <div class="table-wrap"><table><thead><tr><th>Source</th><th>Measurement and provider</th><th>Role and limitation</th></tr></thead><tbody>
+      <tr><td>Crypto markets</td><td><a href="https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints">Binance BTC and ETH public market data</a></td><td>Anomaly stream · market domain; exchange observations, not a validated price forecast.</td></tr>
+      <tr><td>Blockchain</td><td><a href="https://eth.blockscout.com/api-docs">Blockscout Ethereum</a>, <a href="https://www.blockchain.com/explorer/api/blockchain_api">Blockchain.com Bitcoin</a>; Blockchair aggregate fallback</td><td>Anomaly stream · blockchain domain. Aggregate fallbacks do not supply per-block event times and are excluded from interval analysis.</td></tr>
+      <tr><td>Quantum RNG</td><td><a href="https://qrng.anu.edu.au/API/api-demo/">Australian National University QRNG API</a></td><td>Anomaly stream · quantum domain; only a real ANU sample is labeled quantum. Substitute entropy is not treated as ANU data.</td></tr>
+      <tr><td>Geomagnetic activity</td><td><a href="https://www.swpc.noaa.gov/products/planetary-k-index">NOAA SWPC planetary Kp</a></td><td>Anomaly stream · heliophysics domain; shares a physical domain with solar wind and solar activity.</td></tr>
+      <tr><td>Solar wind</td><td><a href="https://www.swpc.noaa.gov/products/real-time-solar-wind">NOAA SWPC solar-wind measurements</a></td><td>Anomaly stream · heliophysics domain; source-time and feed gaps affect temporal coverage.</td></tr>
+      <tr><td>Solar activity</td><td><a href="https://www.swpc.noaa.gov/">NOAA SWPC X-rays, radio flux and proton data</a></td><td>Anomaly stream · heliophysics domain; correlated solar feeds count as one domain.</td></tr>
+      <tr><td>Earthquakes</td><td><a href="https://earthquake.usgs.gov/fdsnws/event/1/">USGS global M4.5+ earthquake feed</a></td><td>Anomaly stream · geophysics domain; detects reported events but does not predict the next earthquake.</td></tr>
+      <tr><td>Volcanoes</td><td><a href="https://www.volcano.si.edu/">Smithsonian Global Volcanism Program</a> and USGS reports</td><td>Anomaly stream · geophysics domain; weekly reporting is delayed context, not an event-time sensor.</td></tr>
+      <tr><td>Weather</td><td><a href="https://open-meteo.com/en/docs">Open-Meteo model estimate for New York</a></td><td>Anomaly stream · atmosphere domain; model output is not a direct station observation.</td></tr>
+      <tr><td>News</td><td>Four public RSS feeds</td><td>Anomaly stream · human-activity domain; counts newly observed headlines, not every article published globally.</td></tr>
+      <tr><td>Wikipedia edits</td><td><a href="https://stream.wikimedia.org/">Wikimedia EventStreams</a></td><td>Anomaly stream · human-activity domain; stream gaps and replay limits are exposed as coverage issues.</td></tr>
+    </tbody></table></div>
+    <h2>Calculated covariate</h2>
+    <p><strong>Earth tides</strong> are computed locally from Sun–Earth–Moon geometry. They provide a geophysical reference and do not vote as an anomaly source.</p>
+    <h2>Context-only feeds</h2>
+    <div class="table-wrap"><table><thead><tr><th>Feed</th><th>Provider and scope</th><th>Why it is context only</th></tr></thead><tbody>
+      <tr><td>Fireballs</td><td><a href="https://ssd-api.jpl.nasa.gov/doc/fireball.html">NASA/JPL CNEOS fireball catalogue</a></td><td>Catalogue entries can arrive days after the event; they do not add anomaly votes.</td></tr>
+      <tr><td>Network Observatory</td><td><a href="https://atlas.ripe.net/">RIPE Atlas</a> paired K-root and F-root probes</td><td>Shared probes and APIs mean paired measurements are related network context.</td></tr>
+      <tr><td>Weather Grid</td><td><a href="https://open-meteo.com/en/docs">Open-Meteo model estimates</a> for six cities</td><td>Context feed; model cells are not six independent anomaly sensors.</td></tr>
+      <tr><td>Global Stations</td><td><a href="https://aviationweather.gov/data/api/">Aviation Weather Center METAR observations</a> from six regions</td><td>Physical airport observations differ from city-centre model values; repeated polls are not new observations.</td></tr>
+    </tbody></table></div>
+    <h2>How to check current coverage</h2>
+    <p>The live dashboard shows freshness, partial readings and polling coverage. Its <a href="/api/coverage">coverage API</a> is intended for the dashboard and is not included in the public search sitemap. Source schemas, collection schedules and full limitations are documented in the <a href="https://github.com/amois3/matrixwatcher.space">open-source repository</a>.</p>
+    <nav class="page-links" aria-label="Related pages"><a href="/methodology/">How source timing enters the analysis →</a><a href="/research/">See the research status →</a><a href="/">Open the live dashboard →</a></nav>
+  </main>
+  <footer class="site-footer"><p>Source availability and reporting delay are part of the measurement, not details to hide.</p><p><a href="/">Live dashboard</a> · <a href="https://github.com/amois3/matrixwatcher.space">Source code and documentation</a></p></footer>
+</body>
+</html>

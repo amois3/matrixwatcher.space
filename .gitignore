@@ -93,3 +93,4 @@ cloudflared
 # ── Backup source trees ──────────────────────────────────
 src/stable_ver/
 logs_backup*/
+exports/

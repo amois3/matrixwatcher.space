@@ -162,8 +162,12 @@ class WikipediaEditsSensor(BaseSensor):
         if not reached_watermark or total == 0:
             raise RuntimeError("Wikipedia replay incomplete or empty")
         duration = end - start
-        quality = ({"complete": False, "missing_fields": [f"{round(skipped)} s of stream history skipped"]}
-                   if skipped >= 1 else {"complete": True})
+        missing_fields = []
+        if skipped >= 1:
+            missing_fields.append(f"{round(skipped)} s of stream history skipped")
+        if human_edits == 0 and duration >= 30.0:
+            missing_fields.append("no human Wikipedia edits observed in interval (stream dropout)")
+        quality = {"complete": False, "missing_fields": missing_fields} if missing_fields else {"complete": True}
         return SensorReading(
             timestamp=end, source="wikipedia_edits",
             data={"edits_per_sec": float(human_edits / duration),
@@ -214,6 +218,11 @@ class WikipediaEditsSensor(BaseSensor):
         if total == 0:
             raise RuntimeError("Wikipedia stream yielded no events in the sample window")
 
+        quality = (
+            {"complete": False, "missing_fields": ["no human Wikipedia edits observed in sample (stream dropout)"]}
+            if human_edits == 0 and elapsed >= 30.0
+            else {"complete": True}
+        )
         return SensorReading.create(
             source="wikipedia_edits",
             data={
@@ -223,6 +232,7 @@ class WikipediaEditsSensor(BaseSensor):
                 "bot_fraction": float(bots / total) if total else 0.0,
                 "non_wikipedia_dropped": int(non_wikipedia),
                 "sample_seconds": float(elapsed),
+                "quality": quality,
             },
         )
 
