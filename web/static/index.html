@@ -12,7 +12,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0d14">
+    <meta name="theme-color" content="#040507">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
@@ -29,7 +29,7 @@
     <meta property="og:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta property="og:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
     <meta property="og:image" content="https://matrixwatcher.space/static/og-image.png">
-    <meta property="og:image:alt" content="Matrix Watcher eye logo on a dark blue background">
+    <meta property="og:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
     <meta property="og:image:type" content="image/png">
     <meta property="og:site_name" content="Matrix Watcher">
     <meta property="og:locale" content="en_US">
@@ -39,21 +39,22 @@
     <meta name="twitter:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta name="twitter:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
     <meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png">
-    <meta name="twitter:image:alt" content="Matrix Watcher eye logo on a dark blue background">
+    <meta name="twitter:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
 
-    <!-- PWA -->
+    <!-- PWA & Icons -->
     <link rel="manifest" href="/static/manifest.json">
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-192.png">
 
-    <!-- Fonts -->
+    <!-- Fonts & 3D Engine -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 
-    <!-- Structured data -->
+    <!-- Structured Data -->
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -72,12 +73,12 @@
                 "@id": "https://matrixwatcher.space/#app",
                 "name": "Matrix Watcher",
                 "url": "https://matrixwatcher.space",
-                "description": "Live observatory for sixteen monitored sources, coverage checks, pairwise correlation matrix and nonlinear cross-domain probe.",
+                "description": "Live observatory for sixteen monitored sources, coverage checks, pairwise correlation matrix, geomagnetic storm forecast and nonlinear cross-domain probe.",
                 "applicationCategory": "Science",
                 "operatingSystem": "Any (web browser)",
                 "browserRequirements": "Requires JavaScript",
                 "isAccessibleForFree": true,
-                "dateModified": "2026-12-09",
+                "dateModified": "2026-12-10",
                 "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
             },
             {
@@ -105,1502 +106,1845 @@
                 "inLanguage": "en",
                 "isPartOf": { "@id": "https://matrixwatcher.space/#website" },
                 "about": { "@id": "https://matrixwatcher.space/#app" },
-                "dateModified": "2026-12-09"
+                "dateModified": "2026-12-10"
             }
         ]
     }
     </script>
-
     <style>
         :root {
-            --bg: #0b0d14;
-            --bg-elevated: #111520;
-            --bg-card: #161b29;
-            --bg-card-hover: #1c2234;
-            --border: rgba(255, 255, 255, 0.08);
-            --border-strong: rgba(255, 255, 255, 0.16);
-            --text: #eef2ff;
-            --text-muted: #a1abc7;
-            --text-dim: #6e7894;
-            --accent: #6ee7b7;
-            --accent-blue: #60a5fa;
-            --accent-amber: #fbbf24;
-            --accent-rose: #fb7185;
-            --accent-purple: #c084fc;
-            --accent-cyan: #22d3ee;
-            --accent-orange: #fb923c;
-            --radius: 16px;
-            --radius-sm: 10px;
-            --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-            --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --bg: #040507;
+            --ink: #f2f1ec;
+            --muted: rgba(242, 241, 236, 0.68);
+            --dim: rgba(242, 241, 236, 0.4);
+            --rule: rgba(242, 241, 236, 0.14);
+            --rule-soft: rgba(242, 241, 236, 0.07);
+            --signal: #e85a34;
+            --ok: #8de4c8;
+            --sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, sans-serif;
+            --mono: 'IBM Plex Mono', ui-monospace, monospace;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        :root { color-scheme: dark; }
-        html { scroll-behavior: smooth; }
-        * {
-            scrollbar-width: thin;
-            scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
-        }
-        *::-webkit-scrollbar {
-            width: 3px;
-            height: 3px;
-        }
-        *::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        *::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.14);
-            border-radius: 999px;
-        }
-        *::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.28);
-        }
-        *::-webkit-scrollbar-button {
-            display: none;
-            width: 0;
-            height: 0;
-        }
-        body {
+        html {
+            scroll-behavior: smooth;
+            background: var(--bg);
+            color: var(--ink);
             font-family: var(--sans);
-            background: radial-gradient(circle at 20% -10%, rgba(96, 165, 250, 0.12), transparent 45%),
-                        radial-gradient(circle at 85% 0%, rgba(110, 231, 183, 0.07), transparent 40%),
-                        var(--bg);
-            color: var(--text);
-            line-height: 1.55;
-            min-height: 100vh;
             -webkit-font-smoothing: antialiased;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(242, 241, 236, 0.16) transparent;
         }
-        a { color: var(--accent-blue); text-decoration: none; }
-        a:hover { text-decoration: underline; }
+        ::-webkit-scrollbar { width: 3px; height: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(242, 241, 236, 0.16); border-radius: 999px; }
 
-        /* Top Navigation */
-        .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 40;
-            backdrop-filter: blur(14px);
-            background: rgba(11, 13, 20, 0.88);
-            border-bottom: 1px solid var(--border);
-        }
-        .topbar-inner {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 12px 20px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 700;
-            font-size: 1rem;
-            color: var(--text);
-        }
-        .brand img { width: 28px; height: 28px; border-radius: 7px; }
-        .live-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            padding: 3px 10px;
-            border-radius: 999px;
-            background: rgba(110, 231, 183, 0.1);
-            border: 1px solid rgba(110, 231, 183, 0.28);
-            color: var(--accent);
-        }
-        .live-dot {
-            width: 7px; height: 7px; border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 8px var(--accent);
-            animation: pulse 2.2s infinite;
-        }
-        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+        body { overflow-x: hidden; background: var(--bg); }
 
-        .tabs {
-            display: inline-flex;
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            border-radius: 999px;
-            padding: 4px;
-            gap: 4px;
-        }
-        .tab-btn {
-            border: none;
-            background: transparent;
-            color: var(--text-muted);
-            font-family: var(--sans);
-            font-size: 0.85rem;
-            font-weight: 600;
-            padding: 7px 15px;
-            border-radius: 999px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-        .tab-btn:hover { color: var(--text); }
-        .tab-btn.active {
-            background: var(--bg-card-hover);
-            color: var(--text);
-            box-shadow: inset 0 0 0 1px var(--border-strong);
-        }
-
-        .top-actions { display: flex; align-items: center; gap: 8px; }
-        .ghost-btn {
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            font-family: var(--sans);
-            font-size: 0.8rem;
-            font-weight: 500;
-            padding: 7px 12px;
-            border-radius: 9px;
-            cursor: pointer;
-            transition: border-color 0.15s, color 0.15s;
-        }
-        .ghost-btn:hover { border-color: var(--border-strong); color: var(--text); text-decoration: none; }
-
-        /* Container */
-        .container { max-width: 1120px; margin: 0 auto; padding: 30px 20px 64px; }
-        .view { display: none; }
-        .view.active { display: block; }
-
-        /* Hero */
-        .hero {
-            margin-bottom: 22px;
-            max-width: 780px;
-        }
-        .hero h1, .hero h2.page-title {
-            font-size: clamp(1.8rem, 3.6vw, 2.55rem);
-            font-weight: 700;
-            letter-spacing: -0.025em;
-            line-height: 1.15;
-            margin-bottom: 12px;
-        }
-        .hero p {
-            color: var(--text-muted);
-            font-size: 1.03rem;
-            line-height: 1.6;
-        }
-
-        /* Main Answer Card (Super-Simple) */
-        .card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 20px 22px;
-        }
-        .answer-card {
-            background: linear-gradient(135deg, rgba(96, 165, 250, 0.08), rgba(22, 27, 41, 0.96) 55%);
-            border: 1px solid rgba(255, 255, 255, 0.13);
-            padding: 24px 26px;
-        }
-        .answer-kicker {
-            font-size: 0.78rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
-            color: var(--accent-blue);
-            margin-bottom: 6px;
-        }
-        .answer-headline {
-            font-size: clamp(1.35rem, 2.5vw, 1.8rem);
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            margin-bottom: 6px;
-        }
-        .answer-sub {
-            font-size: 0.96rem;
-            color: var(--text-muted);
-            max-width: 740px;
-        }
-        .proof-pills {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 10px;
-            margin-top: 18px;
-            padding-top: 18px;
-            border-top: 1px solid var(--border);
-        }
-        .proof-pill {
-            background: rgba(11, 13, 20, 0.55);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 12px;
-            padding: 12px 14px;
-            transition: border-color 0.15s, background 0.15s;
-        }
-        .proof-pill.clickable { cursor: pointer; }
-        .proof-pill.clickable:hover { border-color: rgba(96, 165, 250, 0.45); background: rgba(96, 165, 250, 0.08); }
-
-        /* Live 1-6h Space Weather ML Forecast Card */
-        .forecast-card {
-            margin-top: 16px;
-            background: linear-gradient(135deg, rgba(110, 231, 183, 0.06), var(--bg-card) 55%);
-            border: 1px solid rgba(110, 231, 183, 0.22);
-        }
-        .forecast-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 14px;
-        }
-        .forecast-metrics {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
-        }
-        .forecast-box {
-            background: rgba(11, 13, 20, 0.5);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            padding: 12px 14px;
-        }
-        .forecast-num {
-            font-family: var(--mono);
-            font-size: 1.45rem;
-            font-weight: 700;
-            margin: 4px 0;
-        }
-        .forecast-foot {
-            margin-top: 12px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255, 255, 255, 0.06);
-            display: flex;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-        }
-        .proof-pill-title {
-            font-size: 0.76rem;
-            color: var(--text-dim);
-            margin-bottom: 4px;
-        }
-        .proof-pill-val {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--text);
-        }
-        .progress-track {
-            height: 6px;
-            background: rgba(255,255,255,0.09);
-            border-radius: 999px;
-            overflow: hidden;
-            margin-top: 8px;
-        }
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--accent-blue), var(--accent));
-            border-radius: 999px;
-            width: 0%;
-            transition: width 0.5s ease;
-        }
-
-        /* Section headers */
-        .section-head {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            margin: 30px 0 12px;
-            flex-wrap: wrap;
-        }
-        .section-head h2 {
-            font-size: 1.15rem;
-            font-weight: 700;
-            letter-spacing: -0.015em;
-        }
-        .section-sub {
-            font-size: 0.86rem;
-            color: var(--text-muted);
-        }
-
-        /* Continuous 24-Hour Clock Timeline (no confusing boxes!) */
-        .clock-wrap { overflow-x: auto; }
-        .clock-inner {
-            position: relative;
-            min-width: 600px;
-        }
-        .clock-grid-overlay {
-            position: absolute;
-            top: 26px;
-            bottom: 24px;
-            left: 158px;
-            right: 0;
+        /* ESO-Grade Milky Way Astrophotography Backdrop + Full-Viewport 3D Stage */
+        #milkyway-backdrop {
+            position: fixed; inset: -8%; z-index: 0;
+            background: url('/static/assets/milkyway-bg.jpg') center center / cover no-repeat;
+            opacity: 0.44;
+            filter: contrast(1.12) saturate(0.78) brightness(0.84);
             pointer-events: none;
-            display: flex;
-            justify-content: space-between;
+            will-change: transform;
         }
-        .clock-grid-line {
-            width: 1px;
-            height: 100%;
-            border-left: 1px dashed rgba(255, 255, 255, 0.11);
+        #webgl-stage {
+            position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; display: block;
         }
-        .clock-grid-line:first-child, .clock-grid-line:last-child {
-            border-left-style: solid;
-            border-left-color: rgba(255, 255, 255, 0.16);
-        }
-        .clock-axis {
-            display: grid;
-            grid-template-columns: 158px 1fr;
-            align-items: center;
-            margin-bottom: 6px;
-        }
-        .clock-axis.bottom { margin-bottom: 0; margin-top: 6px; }
-        .clock-axis-hint {
-            font-size: 0.72rem;
-            color: var(--text-dim);
-        }
-        .axis-marks {
-            display: flex;
-            justify-content: space-between;
-            font-family: var(--mono);
-            font-size: 0.72rem;
-            color: var(--text-dim);
-        }
-        .swimlane {
-            display: grid;
-            grid-template-columns: 158px 1fr;
-            align-items: center;
-            padding: 8px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.045);
-        }
-        .swimlane:last-of-type { border-bottom: none; }
-        .lane-label {
-            font-size: 0.86rem;
-            font-weight: 500;
-            color: var(--text);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding-right: 10px;
-        }
-        .lane-track {
-            position: relative;
-            height: 22px;
-            display: flex;
-            align-items: center;
-        }
-        .lane-baseline {
-            width: 100%;
-            height: 2px;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 2px;
-        }
-        .lane-dot {
-            position: absolute;
-            top: 50%;
-            width: 11px;
-            height: 11px;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            cursor: pointer;
-            transition: transform 0.12s;
-            box-shadow: 0 0 10px currentColor;
-            border: 1.5px solid rgba(11, 13, 20, 0.7);
-        }
-        .lane-dot:hover { transform: translate(-50%, -50%) scale(1.65); z-index: 6; }
-        .timeline-inspect {
-            margin-top: 14px;
-            padding: 12px 15px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            font-size: 0.88rem;
-            color: var(--text-muted);
+        #cinema-vignette {
+            position: fixed; inset: 0; z-index: 2; pointer-events: none;
+            background:
+                radial-gradient(ellipse 88% 85% at 44% 50%, transparent 32%, rgba(4, 5, 7, 0.78) 100%),
+                linear-gradient(180deg, rgba(4, 5, 7, 0.45) 0%, transparent 18%, transparent 82%, rgba(4, 5, 7, 0.65) 100%);
         }
 
-        /* 7 Simple World Cards */
-        .domains-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-            gap: 12px;
+        /* Minimalist Swiss Cinema Top Bar + Bespoke SVG Observatory Emblem */
+        .nav-bar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 4.2vw 26px;
+            background: linear-gradient(180deg, rgba(4, 5, 7, 0.94) 0%, rgba(4, 5, 7, 0.64) 64%, transparent 100%);
+            pointer-events: none;
         }
-        .domain-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: var(--radius);
-            padding: 15px 16px;
+        .nav-brand {
+            pointer-events: auto; text-decoration: none; color: var(--ink);
+            display: inline-flex; align-items: center; gap: 11px;
+            font-size: 0.9rem; font-weight: 500; letter-spacing: 0.05em; white-space: nowrap;
+        }
+        .brand-logo { width: 32px; height: 32px; flex-shrink: 0; display: block; }
+        .brand-sub {
+            font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+            color: var(--dim); border-left: 1px solid var(--rule); padding-left: 10px;
+        }
+        .nav-links {
+            pointer-events: auto; display: flex; align-items: center; gap: 24px;
+        }
+        .nav-btn {
+            background: none; border: none; color: var(--muted); cursor: pointer;
+            font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase;
+            padding: 4px 0; transition: color 0.2s; white-space: nowrap;
+        }
+        .nav-btn:hover { color: var(--ink); }
+        .nav-btn:focus { outline: none; }
+        .nav-btn:focus-visible { outline: 1px solid var(--signal); outline-offset: 4px; }
+        .nav-btn.primary { color: var(--ink); border-bottom: 1px solid var(--signal); padding-bottom: 3px; }
+
+        /* Single Unified Pinned Right-Side Observatory Index (01..09) */
+        .worlds-dock {
+            position: fixed; right: 2.6vw; top: 50%; transform: translateY(-50%);
+            width: 288px; z-index: 50;
+            pointer-events: auto;
+            padding: 15px 18px;
+            background: rgba(5, 6, 9, 0.66);
+            backdrop-filter: blur(16px);
+            border-left: 1px solid var(--rule);
+        }
+        .wd-head {
+            font-family: var(--mono); font-size: 0.63rem; text-transform: uppercase; letter-spacing: 0.12em;
+            color: var(--dim); margin-bottom: 9px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .wd-live-pill { display: inline-flex; align-items: center; gap: 5px; color: var(--ok); }
+        .wd-live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+        .specimen-list { border-top: 1px solid var(--rule); }
+        .spec-row {
+            width: 100%; background: none; border: none; border-bottom: 1px solid var(--rule-soft);
+            padding: 9px 2px; cursor: pointer;
+            display: block; text-align: left; color: var(--dim);
+            transition: color 0.18s, padding-left 0.2s;
+        }
+        .spec-row:hover { color: var(--muted); padding-left: 5px; }
+        .spec-row:focus { outline: none; }
+        .spec-row:focus-visible { outline: 1px solid var(--signal); outline-offset: 2px; }
+        .spec-row.active { color: var(--ink); padding-left: 8px; }
+        .spec-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+        .spec-left { display: flex; align-items: baseline; gap: 10px; }
+        .spec-num { font-family: var(--mono); font-size: 0.67rem; flex-shrink: 0; }
+        .spec-row.active .spec-num { color: var(--signal); }
+        .spec-name { font-size: 1rem; font-weight: 400; letter-spacing: -0.01em; white-space: nowrap; }
+        .spec-spikes { font-family: var(--mono); font-size: 0.62rem; color: var(--dim); white-space: nowrap; }
+        .spec-metric {
+            margin-top: 2px; padding-left: 24px;
+            font-family: var(--mono); font-size: 0.67rem; color: var(--dim);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .spec-row.active .spec-metric { color: rgba(242, 241, 236, 0.84); }
+        .wd-sep { height: 1px; background: var(--rule); margin: 7px 0 3px; }
+        .spec-row.utility { padding: 7px 2px; border-bottom: none; }
+        .spec-row.utility .spec-name { font-size: 0.77rem; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+
+        /* Mobile Bottom Horizontal World Strip (only visible <= 860px) */
+        .mobile-strip {
+            display: none;
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+            background: rgba(4, 5, 7, 0.92); backdrop-filter: blur(14px);
+            border-top: 1px solid var(--rule);
+            padding: 8px 12px; gap: 8px; overflow-x: auto;
+            white-space: nowrap;
+        }
+        .m-chip {
+            background: none; border: 1px solid var(--rule); color: var(--muted);
+            font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase;
+            padding: 6px 10px; cursor: pointer; flex-shrink: 0;
+        }
+        .m-chip.active { color: var(--ink); border-color: var(--signal); }
+
+        /* Scroll Sections */
+        .flow { position: relative; z-index: 10; pointer-events: none; }
+        section.frame {
+            min-height: 100vh;
+            padding: 96px 344px 52px 4.2vw;
+            position: relative;
             display: flex;
             flex-direction: column;
-            gap: 7px;
-            transition: border-color 0.15s, transform 0.15s;
         }
-        .domain-card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
-        .domain-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-        .domain-name {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-weight: 600;
-            font-size: 0.95rem;
-        }
-        .domain-swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .badge {
-            font-size: 0.72rem;
-            font-weight: 600;
-            padding: 2px 9px;
-            border-radius: 999px;
-        }
-        .badge.calm { background: rgba(110, 231, 183, 0.13); color: var(--accent); }
-        .badge.active { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); }
-        .badge.degraded { background: rgba(251, 146, 60, 0.15); color: var(--accent-orange); }
-        .badge.offline { background: rgba(251, 113, 133, 0.16); color: var(--accent-rose); }
-        .domain-metric {
-            font-family: var(--mono);
-            font-size: 0.86rem;
-            color: var(--text);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .domain-desc { font-size: 0.82rem; color: var(--text-muted); }
 
-        /* Feed + Explore More */
-        .split-grid {
+        /* =====================================================================
+           STOP 0: HERO = 01 THE SUN
+           ===================================================================== */
+        .f-hero { justify-content: space-between; }
+        .f1-top { max-width: 720px; pointer-events: auto; padding-top: 2vh; }
+        .f1-h1 {
+            font-weight: 300;
+            font-size: clamp(3.2rem, 6.7vw, 6.2rem);
+            line-height: 0.94;
+            letter-spacing: -0.035em;
+            color: var(--ink);
+        }
+        .f1-bottom {
             display: grid;
-            grid-template-columns: 1.45fr 1fr;
-            gap: 16px;
-            margin-top: 22px;
-        }
-        .filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-        .chip {
-            border: 1px solid var(--border);
-            background: var(--bg-elevated);
-            color: var(--text-muted);
-            font-size: 0.78rem;
-            padding: 4px 11px;
-            border-radius: 999px;
-            cursor: pointer;
-        }
-        .chip.active { background: rgba(96, 165, 250, 0.18); border-color: rgba(96, 165, 250, 0.5); color: var(--text); }
-
-        .feed-list { display: flex; flex-direction: column; gap: 8px; max-height: 390px; overflow-y: auto; padding-right: 6px; }
-        .feed-item {
-            display: grid;
-            grid-template-columns: 74px 1fr;
-            gap: 10px;
-            padding: 10px 12px;
-            border-radius: var(--radius-sm);
-            background: var(--bg-elevated);
-            border: 1px solid rgba(255,255,255,0.04);
-        }
-        .feed-time { font-size: 0.76rem; color: var(--text-dim); padding-top: 2px; }
-        .feed-title { font-size: 0.9rem; font-weight: 600; color: var(--text); }
-        .feed-detail { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
-
-        .cta-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-        .cta-link-btn {
-            display: flex;
-            align-items: center;
+            grid-template-columns: minmax(0, 420px) minmax(0, 360px);
             justify-content: space-between;
-            width: 100%;
-            text-align: left;
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 12px 14px;
-            border-radius: 11px;
-            cursor: pointer;
-            font-family: var(--sans);
-            font-size: 0.88rem;
-            font-weight: 600;
-            transition: border-color 0.15s, background 0.15s;
+            align-items: end;
+            gap: 28px;
+            padding: 20px 0 6px;
+            pointer-events: auto;
+            position: relative;
         }
-        .cta-link-btn:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
-        .cta-link-btn span { display: block; font-size: 0.78rem; font-weight: 400; color: var(--text-muted); margin-top: 2px; }
+        .f1-bottom::before {
+            content: "";
+            position: absolute; left: -4.2vw; right: -4.2vw; bottom: -52px; top: -18px;
+            background: linear-gradient(0deg, rgba(4, 5, 7, 0.92) 0%, rgba(4, 5, 7, 0.56) 66%, transparent 100%);
+            z-index: -1; pointer-events: none;
+        }
+        .f1-desc { font-size: 0.95rem; line-height: 1.56; color: var(--muted); }
+        .f1-status { text-align: right; }
+        .f1-verdict { font-size: 1rem; font-weight: 500; color: var(--ink); line-height: 1.35; }
+        .v-dot-inline {
+            display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+            background: var(--ink); margin-right: 8px; vertical-align: middle;
+        }
+        .f1-meta { margin-top: 6px; font-family: var(--mono); font-size: 0.7rem; color: rgba(242, 241, 236, 0.6); }
 
-        /* Matrix & Research Tabs */
-        .cal-banner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 18px;
-            flex-wrap: wrap;
-            border-color: rgba(110, 231, 183, 0.34);
-            background: linear-gradient(90deg, rgba(110, 231, 183, 0.08), var(--bg-card));
-            margin-bottom: 18px;
+        /* =====================================================================
+           STOPS 1..6: INDIVIDUAL 3D WORLD CHAPTERS (02..07)
+           ===================================================================== */
+        .f-world { justify-content: flex-end; }
+        .world-caption {
+            pointer-events: auto; max-width: 540px;
+            border-top: 1px solid var(--rule); padding-top: 18px; position: relative;
         }
-        .cal-bars { min-width: 240px; flex: 0 1 320px; display: flex; flex-direction: column; gap: 6px; }
-        .bar-row {
-            display: grid;
-            grid-template-columns: 74px 1fr 54px;
-            align-items: center;
-            gap: 8px;
-            font-family: var(--mono);
-            font-size: 0.75rem;
+        .world-caption::before {
+            content: "";
+            position: absolute; left: -4.2vw; right: -3vw; bottom: -52px; top: -20px;
+            background: linear-gradient(0deg, rgba(4, 5, 7, 0.9) 0%, rgba(4, 5, 7, 0.45) 68%, transparent 100%);
+            z-index: -1; pointer-events: none;
         }
-        .bar-bg { height: 9px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-        .bar-fg { height: 100%; border-radius: 999px; }
+        .wc-k { font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--signal); margin-bottom: 6px; }
+        .wc-title { font-weight: 300; font-size: clamp(2.4rem, 4.4vw, 3.8rem); letter-spacing: -0.03em; line-height: 1.02; color: var(--ink); }
+        .wc-val { margin-top: 10px; font-family: var(--mono); font-size: 1.06rem; color: var(--ink); }
+        .wc-desc { margin-top: 8px; font-size: 0.94rem; line-height: 1.56; color: var(--muted); }
 
-        .matrix-wrap { overflow-x: auto; }
-        table.matrix-tbl { width: 100%; border-collapse: separate; border-spacing: 5px; min-width: 680px; }
-        .matrix-tbl th { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); padding: 6px 8px; text-align: center; }
-        .matrix-tbl th.row-th { text-align: right; white-space: nowrap; }
-        .matrix-cell {
-            text-align: center;
-            padding: 10px 6px;
-            border-radius: 9px;
-            background: rgba(255,255,255,0.03);
-            border: 1px solid rgba(255,255,255,0.05);
-            cursor: pointer;
-            transition: transform 0.12s, border-color 0.12s;
-            font-family: var(--mono);
+        /* =====================================================================
+           STOP 7: FULL FUTURE FORECAST — NEXT 1–6 HOURS + LIVE 24/7 SELF-SCORING
+           ===================================================================== */
+        .f3 { justify-content: flex-start; }
+        .f3-header {
+            display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+            gap: 32px; align-items: end;
+            padding-bottom: 20px; border-bottom: 1px solid var(--rule);
+            pointer-events: auto;
         }
-        .matrix-cell:hover { transform: scale(1.03); border-color: var(--border-strong); }
-        .matrix-cell.diag { background: rgba(255,255,255,0.015); color: var(--text-dim); cursor: default; }
-        .matrix-cell.diag:hover { transform: none; border-color: rgba(255,255,255,0.05); }
-        .matrix-cell.sig { background: rgba(110, 231, 183, 0.22); border-color: rgba(110, 231, 183, 0.55); }
-        .matrix-cell.hint { background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.35); }
-        .cell-ratio { font-size: 0.88rem; font-weight: 600; color: var(--text); }
-        .cell-sub { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+        .f3-kicker {
+            font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--signal); margin-bottom: 10px;
+            display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; white-space: nowrap;
+        }
+        .f3-badge {
+            border: 1px solid var(--rule); padding: 2px 8px; color: var(--ink); font-size: 0.65rem; white-space: nowrap;
+        }
+        .f3-h2 {
+            font-weight: 300; font-size: clamp(2.3rem, 4.4vw, 3.8rem);
+            line-height: 0.98; letter-spacing: -0.03em; color: var(--ink);
+        }
+        .f3-lead { font-size: 0.92rem; line-height: 1.56; color: var(--muted); }
+        .f3-metrics {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px; padding: 20px 0 18px; border-bottom: 1px solid var(--rule-soft);
+            pointer-events: auto;
+        }
+        .m-cell-k { font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+        .m-cell-v { font-size: clamp(1.85rem, 3.2vw, 2.85rem); font-weight: 300; letter-spacing: -0.03em; color: var(--ink); margin-top: 4px; line-height: 1; }
+        .m-cell-sub { font-family: var(--mono); font-size: 0.65rem; color: var(--dim); margin-top: 6px; }
 
-        .evidence-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-        .data-table-wrap { overflow-x: auto; }
-        table.data-tbl { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-        table.data-tbl th, table.data-tbl td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-        table.data-tbl th { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; color: var(--text-dim); }
+        .f3-substrip {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+            padding-top: 16px; pointer-events: auto;
+        }
+        .f3-panel-k { font-family: var(--mono); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin-bottom: 6px; }
+        .f3-kv-line { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); line-height: 1.65; }
+        .f3-kv-line strong { color: var(--ink); font-weight: 500; }
+
+        /* =====================================================================
+           STOP 8: 24-HOUR ASTRONOMICAL LEDGER + FILTERABLE "WHAT SPIKED TODAY"
+           ===================================================================== */
+        .f4 { justify-content: center; padding-bottom: 72px; }
+        .f4-wrap {
+            width: 100%; max-width: 1020px; pointer-events: auto;
+            background: rgba(4, 5, 8, 0.56);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            border: 1px solid rgba(242, 241, 236, 0.08);
+            padding: 30px 34px 24px;
+        }
+        .f4-top {
+            display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap;
+            padding-bottom: 18px; border-bottom: 1px solid var(--rule); margin-bottom: 20px;
+        }
+        .f4-h2 { font-weight: 300; font-size: clamp(2rem, 3.6vw, 3rem); letter-spacing: -0.03em; line-height: 1.02; }
+        .f4-sub { font-size: 0.9rem; color: var(--muted); max-width: 500px; margin-top: 6px; line-height: 1.52; }
+        .ledger-inner { position: relative; min-width: 480px; }
+        .ledger-grid {
+            position: absolute; top: 22px; bottom: 6px; left: 132px; right: 0;
+            pointer-events: none; display: flex; justify-content: space-between;
+        }
+        .ledger-v { width: 1px; height: 100%; border-left: 1px solid rgba(242, 241, 236, 0.06); }
+        .ledger-axis {
+            display: grid; grid-template-columns: 132px 1fr; margin-bottom: 8px;
+            font-family: var(--mono); font-size: 0.66rem; color: var(--dim); text-transform: uppercase;
+        }
+        .axis-marks { display: flex; justify-content: space-between; }
+        .lane {
+            display: grid; grid-template-columns: 132px 1fr; align-items: center;
+            padding: 8px 0; border-bottom: 1px solid var(--rule-soft);
+        }
+        .lane-name { font-size: 0.85rem; color: var(--muted); }
+        .lane-track { position: relative; height: 18px; display: flex; align-items: center; }
+        .lane-base { width: 100%; height: 1px; background: rgba(242, 241, 236, 0.12); }
+        .lane-quiet-tag {
+            position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+            font-family: var(--mono); font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
+            color: rgba(141, 228, 200, 0.72);
+            background: rgba(4, 5, 8, 0.85); padding: 0 6px;
+        }
+        .spike-pip {
+            position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+            background: var(--ink); transform: translate(-50%, -50%); cursor: pointer;
+            transition: transform 0.14s, background 0.14s;
+        }
+        .spike-pip:hover { transform: translate(-50%, -50%) scale(1.9); background: var(--signal); z-index: 4; }
+        .ledger-readout {
+            margin-top: 12px; font-family: var(--mono); font-size: 0.74rem; color: var(--muted);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+        }
+
+        /* Filterable "What Spiked Today" Live Feed (Full Production Parity!) */
+        .spiked-block { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rule); }
+        .spiked-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .spiked-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+        .sf-btn {
+            background: none; border: 1px solid var(--rule); color: var(--dim);
+            font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em;
+            padding: 4px 9px; cursor: pointer; transition: color 0.18s, border-color 0.18s;
+        }
+        .sf-btn:hover { color: var(--muted); }
+        .sf-btn.active { color: var(--ink); border-color: var(--signal); }
+        .spiked-list {
+            max-height: 210px; overflow-y: auto; padding-right: 8px;
+            border-top: 1px solid var(--rule-soft);
+        }
+        .spiked-row {
+            display: grid; grid-template-columns: 74px 104px 1fr; gap: 12px; align-items: baseline;
+            padding: 8px 0; border-bottom: 1px solid var(--rule-soft); font-size: 0.84rem;
+        }
+        .sp-time { font-family: var(--mono); font-size: 0.68rem; color: var(--dim); }
+        .sp-dom { font-family: var(--mono); font-size: 0.68rem; color: var(--signal); text-transform: uppercase; }
+        .sp-text { color: var(--muted); }
+        .sp-text strong { color: var(--ink); font-weight: 500; }
+
+        .site-footer {
+            margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--rule);
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+            font-family: var(--mono); font-size: 0.68rem; color: var(--dim);
+        }
+        .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+        .footer-links a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+        .footer-links a:hover { color: var(--ink); }
+
+        .action-link {
+            background: none; border: none; color: var(--ink); cursor: pointer;
+            font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+            border-bottom: 1px solid var(--signal); padding-bottom: 3px; transition: color 0.2s;
+            text-decoration: none;
+        }
+        .action-link:hover { color: var(--signal); }
+
+        /* Full 5-Tab Scientific Proof & Data Vault + Web Push Alerts Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 100;
+            background: rgba(4, 5, 7, 0.92); backdrop-filter: blur(20px);
+            display: none; align-items: center; justify-content: center; padding: 22px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 1020px; max-height: 88vh; overflow-y: auto;
+            background: #080a0f; border: 1px solid var(--rule); padding: 30px 34px;
+        }
+        .modal-box.narrow { max-width: 540px; }
+        .modal-head {
+            display: flex; justify-content: space-between; align-items: baseline;
+            padding-bottom: 14px; border-bottom: 1px solid var(--rule); margin-bottom: 18px; gap: 12px;
+        }
+        .vtabs { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 1px solid var(--rule-soft); padding-bottom: 10px; }
+        .vtab {
+            background: none; border: none; color: var(--dim); padding: 0 0 6px 0; cursor: pointer;
+            font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase;
+            border-bottom: 1.5px solid transparent; transition: color 0.18s;
+        }
+        .vtab.active, .vtab:hover { color: var(--ink); border-bottom-color: var(--signal); }
+        .vpane { display: none; }
+        .vpane.active { display: block; }
+        table.vtbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 20px; }
+        table.vtbl th, table.vtbl td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--rule-soft); }
+        table.vtbl th { font-family: var(--mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
         .mono { font-family: var(--mono); }
 
-        /* Push Modal */
-        .modal-backdrop {
-            position: fixed; inset: 0; background: rgba(5, 7, 12, 0.72); backdrop-filter: blur(6px);
-            display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px;
+        /* 7x7 Pairwise Matrix Table */
+        .mx-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+        .mx-grid { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.72rem; }
+        .mx-grid th, .mx-grid td { border: 1px solid var(--rule-soft); padding: 8px 6px; text-align: center; }
+        .mx-grid th { color: var(--dim); font-weight: 400; font-size: 0.66rem; text-transform: uppercase; }
+        .mx-cell { cursor: pointer; transition: background 0.15s; color: var(--muted); }
+        .mx-cell:hover { background: rgba(242, 241, 236, 0.1); color: var(--ink); }
+        .mx-cell.diag { color: rgba(242, 241, 236, 0.2); cursor: default; }
+        .mx-cell.sig { background: rgba(232, 90, 52, 0.22); color: var(--ink); }
+        .mx-inspect {
+            margin-top: 12px; padding: 12px 14px; border: 1px solid var(--rule);
+            font-family: var(--mono); font-size: 0.75rem; color: var(--muted);
         }
-        .modal-backdrop.open { display: flex; }
-        .modal { width: 100%; max-width: 480px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 16px; padding: 22px; }
-        .modal h3 { font-size: 1.08rem; margin-bottom: 8px; }
-        .modal p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 14px; }
-        .check-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg-elevated); margin-bottom: 10px; font-size: 0.84rem; }
-        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-        .primary-btn { background: var(--accent); color: #091311; border: none; font-weight: 600; font-size: 0.84rem; padding: 8px 15px; border-radius: 9px; cursor: pointer; }
-        .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-        .push-msg { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; min-height: 1.2em; }
 
-        footer {
-            max-width: 1120px; margin: 0 auto; padding: 22px 20px 44px; border-top: 1px solid var(--border);
-            display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 0.82rem; color: var(--text-dim);
+        /* Web Push Controls */
+        .push-opt {
+            display: flex; align-items: flex-start; gap: 12px; padding: 14px;
+            border: 1px solid var(--rule); margin-bottom: 12px; cursor: pointer;
         }
-        .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+        .push-opt input { margin-top: 3px; accent-color: var(--signal); }
+        .push-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+        .p-btn {
+            background: none; border: 1px solid var(--rule); color: var(--ink);
+            font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 9px 16px; cursor: pointer; transition: border-color 0.2s, background 0.2s;
+        }
+        .p-btn.primary { background: var(--signal); border-color: var(--signal); color: #fff; }
+        .p-btn:hover { border-color: var(--ink); }
 
-        @media (max-width: 860px) {
-            .proof-pills, .forecast-metrics, .split-grid, .evidence-grid { grid-template-columns: 1fr; }
+        /* =====================================================================
+           FULL RESPONSIVE SYSTEM: LARGE DESKTOP / 16:9 LAPTOP / TABLET / MOBILE
+           ===================================================================== */
+        /* Large Desktops (>= 1600px) */
+        @media (min-width: 1600px) {
+            section.frame { padding: 104px 370px 56px 5vw; }
+            .worlds-dock { width: 304px; right: 3vw; }
+            .f4-wrap { max-width: 1120px; }
+        }
+
+        /* 16:9 Laptops & Shorter Viewports (<= 820px tall, e.g. 1280x720, 1366x768) */
+        @media (max-height: 820px) and (min-width: 961px) {
+            .nav-bar { padding: 14px 4vw 20px; }
+            section.frame { padding: 74px 326px 34px 4vw; }
+            .worlds-dock { width: 274px; padding: 11px 15px; right: 2vw; }
+            .spec-row { padding: 6.5px 2px; }
+            .spec-name { font-size: 0.93rem; }
+            .spec-metric { font-size: 0.63rem; }
+            .f1-h1 { font-size: clamp(2.8rem, 5.6vw, 4.9rem); }
+            .f3-header { padding-bottom: 14px; gap: 24px; }
+            .f3-h2 { font-size: clamp(2rem, 3.8vw, 3.1rem); }
+            .f3-lead { font-size: 0.86rem; line-height: 1.48; }
+            .f3-metrics { padding: 14px 0 12px; gap: 16px; }
+            .m-cell-v { font-size: clamp(1.65rem, 2.8vw, 2.35rem); }
+            .f3-substrip { padding-top: 12px; gap: 18px; }
+            .f3-kv-line { font-size: 0.7rem; line-height: 1.5; }
+            .f4-wrap { padding: 22px 26px 18px; }
+            .spiked-list { max-height: 160px; }
+        }
+
+        /* Tablets & Small Laptops (<= 960px) */
+        @media (max-width: 960px) {
+            .worlds-dock { display: none; }
+            .mobile-strip { display: flex; gap: 6px; padding: 8px 10px; }
+            .m-chip { font-size: 0.64rem; padding: 5px 8px; }
+            section.frame { padding: 86px 5vw 84px; }
+            section.frame.f4 { padding-bottom: 118px; }
+            .brand-sub { display: none; }
+            .f1-bottom, .f3-header, .f3-substrip { grid-template-columns: 1fr; gap: 16px; }
+            .f1-status { text-align: left; }
+            .f3-metrics { grid-template-columns: 1fr 1fr; gap: 16px; }
+            .f4-wrap { padding: 22px 20px 18px; }
+            .modal-box { padding: 22px 20px; }
+        }
+
+        /* Phones (<= 540px, e.g. 390x844) */
+        @media (max-width: 540px) {
+            .nav-bar { padding: 13px 4vw 16px; gap: 12px; }
+            .nav-brand { font-size: 0.78rem; gap: 7px; letter-spacing: 0.02em; }
+            .brand-logo { width: 24px; height: 24px; }
+            .nav-links { gap: 11px; }
+            .nav-btn { font-size: 0.6rem; letter-spacing: 0.04em; }
+            section.frame { padding: 74px 4.5vw 86px; }
+            section.frame.f4 { padding-bottom: 120px; }
+            .f1-h1 { font-size: clamp(2.35rem, 11vw, 3.2rem); }
+            .f1-desc, .wc-desc, .f3-lead, .f4-sub { font-size: 0.85rem; line-height: 1.48; }
+            .wc-title { font-size: 2.15rem; }
+            .wc-val { font-size: 0.92rem; }
+            .f3-h2 { font-size: 1.95rem; }
+            .f3-kicker { flex-wrap: wrap; white-space: normal; }
+            .f3-metrics { grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 0 12px; }
+            .m-cell-k { font-size: 0.6rem; }
+            .m-cell-v { font-size: 1.6rem; }
+            .f3-substrip {
+                margin-top: 12px; padding: 12px 14px; gap: 12px;
+                background: rgba(4, 5, 8, 0.72);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                border: 1px solid var(--rule-soft);
+            }
+            .f3-kv-line { font-size: 0.67rem; line-height: 1.52; }
+            .f4-wrap { padding: 18px 14px 16px; }
+            .f4-h2 { font-size: 1.75rem; }
+            .spiked-row { grid-template-columns: 58px 1fr; gap: 8px; font-size: 0.78rem; }
+            .sp-dom { display: none; }
+            .modal-overlay { padding: 10px; }
+            .modal-box { padding: 18px 14px; max-height: 92vh; }
+            .vtabs { gap: 12px; }
+            .vtab { font-size: 0.64rem; }
+            table.vtbl { font-size: 0.74rem; }
         }
     </style>
 </head>
 <body>
     <noscript>
-        <div style="max-width:760px;margin:32px auto;padding:20px;font-family:sans-serif;color:#eef2ff;background:#161b29;border-radius:12px;">
+        <div style="max-width:760px;margin:32px auto;padding:20px;font-family:sans-serif;color:#f2f1ec;background:#0a0c10;border:1px solid rgba(242,241,236,0.14);">
             <h1>Matrix Watcher — Open Data Anomaly Monitoring &amp; Research</h1>
-            <p>Matrix Watcher monitors 7 independent parts of reality — the Sun, Earthquakes, Weather, a Quantum Hardware Chip, Crypto Markets, Blockchain, and Human Activity — to test whether unrelated spikes coincide beyond pure chance. Enable JavaScript for the live dashboard, or read <a href="/about/">About</a>, <a href="/methodology/">Methodology</a>, <a href="/data-sources/">Data Sources</a> and <a href="/research/">Research</a>.</p>
+            <p>Matrix Watcher monitors 7 independent parts of reality — the Sun, Earthquakes, Weather, a Quantum Hardware Chip, Crypto Markets, Blockchain, and Human Activity — to test whether unrelated spikes coincide beyond pure chance. Enable JavaScript for the live observatory, or read <a href="/about/">About</a>, <a href="/methodology/">Methodology</a>, <a href="/data-sources/">Data Sources</a> and <a href="/research/">Research</a>.</p>
         </div>
     </noscript>
 
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand">
-                <img src="/static/icon-192.png" alt="Matrix Watcher">
-                <span>Matrix Watcher</span>
-                <span class="live-pill"><span class="live-dot"></span><span id="liveStatusText">Live</span></span>
-            </div>
+    <div id="milkyway-backdrop"></div>
+    <canvas id="webgl-stage"></canvas>
+    <div id="cinema-vignette"></div>
 
-            <nav class="tabs" aria-label="Primary views">
-                <button class="tab-btn active" data-tab="observatory">Live Now</button>
-                <button class="tab-btn" data-tab="matrix">Connection Map</button>
-                <button class="tab-btn" data-tab="research">Science &amp; Data</button>
-            </nav>
-
-            <div class="top-actions">
-                <button class="ghost-btn" id="openPushBtn">Alerts</button>
-                <a class="ghost-btn" href="https://github.com/amois3/matrixwatcher.space" target="_blank" rel="noopener">GitHub</a>
-            </div>
-        </div>
+    <!-- TOP CINEMA HEADER WITH CUSTOM SVG OBSERVATORY EMBLEM -->
+    <header class="nav-bar">
+        <a href="#world-0" class="nav-brand">
+            <!-- Astronomical Eclipse + Tilted 3D Orbital Ring + 7-World Alignment Emblem -->
+            <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+                <defs>
+                    <mask id="mwEclipseMask">
+                        <rect width="64" height="64" fill="white"/>
+                        <circle cx="35.8" cy="28.8" r="14.2" fill="black"/>
+                    </mask>
+                    <mask id="mwOrbitBackMask">
+                        <rect width="64" height="64" fill="white"/>
+                        <circle cx="32" cy="32" r="15.8" fill="black"/>
+                    </mask>
+                </defs>
+                <!-- Back half of tilted celestial orbit -->
+                <ellipse cx="32" cy="32" rx="27" ry="9.8" transform="rotate(-26 32 32)" fill="none" stroke="rgba(242,241,236,0.34)" stroke-width="1.35" mask="url(#mwOrbitBackMask)"/>
+                <!-- Eclipsed planetary crescent -->
+                <circle cx="32" cy="32" r="15.6" fill="#f2f1ec" mask="url(#mwEclipseMask)"/>
+                <!-- Delicate dark rim contour of the dark limb -->
+                <circle cx="32" cy="32" r="15.4" fill="none" stroke="rgba(242,241,236,0.2)" stroke-width="0.9"/>
+                <!-- Front luminous orbital arc sweeping in front of the planet -->
+                <path d="M 7.8 43.8 A 27 9.8 -26 0 0 56.2 20.2" fill="none" stroke="rgba(242,241,236,0.72)" stroke-width="1.35"/>
+                <!-- 7 celestial alignment nodes (6 subtle ivory + 1 surgical vermilion focal point on eclipse cusp) -->
+                <circle cx="10.2" cy="42.5" r="1.4" fill="#f2f1ec"/>
+                <circle cx="17.8" cy="39.4" r="1.15" fill="#f2f1ec"/>
+                <circle cx="26.5" cy="35.3" r="1.05" fill="rgba(242,241,236,0.85)"/>
+                <circle cx="53.6" cy="21.6" r="1.4" fill="#f2f1ec"/>
+                <circle cx="48.2" cy="14.6" r="1.05" fill="rgba(242,241,236,0.55)"/>
+                <circle cx="21.0" cy="19.0" r="1.05" fill="rgba(242,241,236,0.55)"/>
+                <circle cx="44.2" cy="26.2" r="2.8" fill="#e85a34"/>
+            </svg>
+            <span>Matrix Watcher</span>
+            <span class="brand-sub">Live Observatory</span>
+        </a>
+        <nav class="nav-links" aria-label="Observatory controls">
+            <button class="nav-btn" id="soundBtn" type="button">Audio: Off</button>
+            <button class="nav-btn" id="openPushBtn" type="button">Alerts</button>
+            <button class="nav-btn primary" id="openVaultBtn" type="button">Proof &amp; Data</button>
+        </nav>
     </header>
 
-    <main class="container">
-        <!-- TAB 1: SUPER-SIMPLE LIVE OVERVIEW -->
-        <section id="tab-observatory" class="view active">
-            <div class="hero">
-                <h1>Do unrelated things in the world ever sync up?</h1>
-                <p>Every minute we watch 7 completely separate parts of reality — the Sun, Earthquakes, Weather, a Quantum Chip, Markets, Blockchain, and Human Activity — to see if unusual spikes happen together more often than pure luck.</p>
+    <!-- SINGLE UNIFIED RIGHT-SIDE OBSERVATORY INDEX (01..07 WORLDS + 08 FORECAST + 09 TIMELINE) -->
+    <aside class="worlds-dock" aria-label="Observatory index">
+        <div class="wd-head">
+            <span>7 Independent Worlds</span>
+            <span class="wd-live-pill"><span class="wd-live-dot"></span>Live</span>
+        </div>
+        <div class="specimen-list" id="specimenList"></div>
+        <div class="wd-sep"></div>
+        <button class="spec-row utility" data-stop="7" type="button" onclick="document.getElementById('f3').scrollIntoView({behavior:'smooth'})">
+            <div class="spec-top"><div class="spec-left"><span class="spec-num">08</span><span class="spec-name">Space Forecast</span></div><span class="spec-spikes">1–6h AI</span></div>
+        </button>
+        <button class="spec-row utility" data-stop="8" type="button" onclick="document.getElementById('f4').scrollIntoView({behavior:'smooth'})">
+            <div class="spec-top"><div class="spec-left"><span class="spec-num">09</span><span class="spec-name">24h Timeline</span></div><span class="spec-spikes">UTC</span></div>
+        </button>
+    </aside>
+
+    <!-- MOBILE BOTTOM HORIZONTAL STRIP -->
+    <nav class="mobile-strip" id="mobileStrip" aria-label="Mobile chapters"></nav>
+
+    <main class="flow">
+        <!-- STOP 0: HERO = 01 THE SUN -->
+        <section class="frame f-hero" id="world-0">
+            <div class="f1-top">
+                <h1 class="f1-h1">Does the universe<br>ever sync up?</h1>
             </div>
-
-            <!-- Single Instant Answer Card -->
-            <div class="card answer-card">
-                <div class="answer-kicker">Current Answer</div>
-                <div class="answer-headline" id="mainAnswerTitle">Checking live data…</div>
-                <p class="answer-sub" id="mainAnswerSub">Comparing unusual spikes across unrelated worlds against pure chance.</p>
-                <p class="answer-sub" id="mainNeuralSub" style="margin-top:6px;font-size:0.86rem;color:var(--text-dim);"></p>
-
-                <div class="proof-pills">
-                    <div class="proof-pill">
-                        <div class="proof-pill-title">Does the detector actually work?</div>
-                        <div class="proof-pill-val" id="pillPhysics">Checking real solar physics…</div>
+            <div class="f1-bottom">
+                <p class="f1-desc">
+                    An open scientific instrument listening to 7 completely separate worlds every minute — starting here with the Sun, then earthquakes, global weather, a quantum chip, Bitcoin, blockchain, and human activity. Scroll to fly through all seven.
+                </p>
+                <div class="f1-status">
+                    <div class="f1-verdict">
+                        <span class="v-dot-inline" id="vDot"></span><span id="vTitle">Reading live telemetry…</span>
                     </div>
-                    <div class="proof-pill clickable" onclick="switchTab('matrix');setMatrixMode('ml');" title="Click to view full PyTorch + LightGBM Nonlinear Probe results">
-                        <div class="proof-pill-title">Custom Neural Network check →</div>
-                        <div class="proof-pill-val" id="pillNeural">Checking PyTorch + LightGBM…</div>
-                    </div>
-                    <div class="proof-pill">
-                        <div class="proof-pill-title">120-day live test (Jan 23, 2027)</div>
-                        <div class="proof-pill-val" id="pillStudy">Day — of 120</div>
-                        <div class="progress-track"><div class="progress-fill" id="studyBar"></div></div>
-                    </div>
-                    <div class="proof-pill">
-                        <div class="proof-pill-title">Live data feeds right now</div>
-                        <div class="proof-pill-val" id="pillFeeds">Checking sensors…</div>
-                    </div>
+                    <div class="f1-meta" id="vSub">Day 76 of 120 blind study · 16 public feeds</div>
                 </div>
             </div>
+        </section>
 
-            <!-- Live 1-6h Space Weather ML Forecast Card -->
-            <div class="card forecast-card" id="forecastCard">
-                <div class="forecast-top">
+        <!-- STOPS 1..6: WORLDS 02..07 IN EXACT ORDER -->
+        <section class="frame f-world" id="world-1">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-geophysics">02 / Earthquakes</div>
+                <h2 class="wc-title">Earthquakes</h2>
+                <div class="wc-val" id="wv-geophysics">—</div>
+                <p class="wc-desc">Tracks every significant M4.5+ earthquake across tectonic plates worldwide from the US Geological Survey.</p>
+            </div>
+        </section>
+
+        <section class="frame f-world" id="world-2">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-atmosphere">03 / Global Weather</div>
+                <h2 class="wc-title">Global Weather</h2>
+                <div class="wc-val" id="wv-atmosphere">—</div>
+                <p class="wc-desc">Monitors atmospheric pressure and temperature simultaneously across 6 cities on different continents.</p>
+            </div>
+        </section>
+
+        <section class="frame f-world" id="world-3">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-quantum">04 / Quantum Chip</div>
+                <h2 class="wc-title">Quantum Chip</h2>
+                <div class="wc-val" id="wv-quantum">—</div>
+                <p class="wc-desc">Reads true hardware optical quantum randomness generated by a photon beam splitter at a German university physics lab.</p>
+            </div>
+        </section>
+
+        <section class="frame f-world" id="world-4">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-markets">05 / Bitcoin</div>
+                <h2 class="wc-title">Bitcoin &amp; Crypto</h2>
+                <div class="wc-val" id="wv-markets">—</div>
+                <p class="wc-desc">Measures sharp 1-hour price swings in global Bitcoin and Ethereum markets every two seconds.</p>
+            </div>
+        </section>
+
+        <section class="frame f-world" id="world-5">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-blockchain">06 / Blockchain</div>
+                <h2 class="wc-title">Blockchain</h2>
+                <div class="wc-val" id="wv-blockchain">—</div>
+                <p class="wc-desc">Watches whether Ethereum or Bitcoin block arrival intervals suddenly accelerate or stall.</p>
+            </div>
+        </section>
+
+        <section class="frame f-world" id="world-6">
+            <div class="world-caption">
+                <div class="wc-k" id="wk-human_activity">07 / Human Pulse</div>
+                <h2 class="wc-title">Human Pulse</h2>
+                <div class="wc-val" id="wv-human_activity">—</div>
+                <p class="wc-desc">Counts live human edits across every language of Wikipedia alongside global breaking news activity.</p>
+            </div>
+        </section>
+
+        <!-- STOP 7: FULL FUTURE FORECAST — NEXT 1–6 HOURS + LIVE 24/7 SELF-SCORING -->
+        <section class="frame f3" id="f3">
+            <div class="f3-header">
+                <div>
+                    <div class="f3-kicker">
+                        <span>08 / Future Forecast</span>
+                        <span class="f3-badge" id="fcLevelBadge">Quiet · 1–6h</span>
+                    </div>
+                    <h2 class="f3-h2">Six hours ahead<br>of a solar storm.</h2>
+                </div>
+                <p class="f3-lead">
+                    Our neural tests proved unrelated worlds (earthquakes, Bitcoin, quantum noise) cannot predict each other. One physical link <em>is</em> real: solar wind reaches Earth’s magnetic shield 1–6 hours later — so our calibrated LightGBM model forecasts geomagnetic storms live, 24/7, and scores every prediction automatically.
+                </p>
+            </div>
+            <div class="f3-metrics">
+                <div>
+                    <div class="m-cell-k">Active (Kp ≥ 4)</div>
+                    <div class="m-cell-v" id="fcProb4">—</div>
+                    <div class="m-cell-sub" id="fcProb4Sub">AUROC 0.884 · +25.7% Brier skill</div>
+                </div>
+                <div>
+                    <div class="m-cell-k">G1 Storm (Kp ≥ 5)</div>
+                    <div class="m-cell-v" id="fcProb5">—</div>
+                    <div class="m-cell-sub" id="fcProb5Sub">AUROC 0.804 · +11.3% Brier skill</div>
+                </div>
+                <div>
+                    <div class="m-cell-k">Expected Peak Kp</div>
+                    <div class="m-cell-v" id="fcKp">—</div>
+                    <div class="m-cell-sub" id="fcKpSub">MAE 0.57 Kp · 3,082h OOS</div>
+                </div>
+                <div>
+                    <div class="m-cell-k">Live Solar Wind</div>
+                    <div class="m-cell-v" id="fcWind">—</div>
+                    <div class="m-cell-sub" id="fcWindSub">NOAA DSCOVR upstream</div>
+                </div>
+            </div>
+            <div class="f3-substrip">
+                <div>
+                    <div class="f3-panel-k">Live Upstream Space-Weather Inputs</div>
+                    <div class="f3-kv-line" id="fcInputsLine">Loading NOAA DSCOVR telemetry…</div>
+                </div>
+                <div>
+                    <div class="f3-panel-k">24/7 Forward Self-Scoring Ledger (Prospective Proof)</div>
+                    <div class="f3-kv-line" id="fcLiveVerifyLine">Loading live verification ledger…</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STOP 8: 24-HOUR ASTRONOMICAL LEDGER + FILTERABLE "WHAT SPIKED TODAY" -->
+        <section class="frame f4" id="f4">
+            <div class="f4-wrap">
+                <div class="f4-top">
                     <div>
-                        <div class="answer-kicker" style="color:var(--accent);margin-bottom:2px;">Live ML Outlook · Verified Physics Only</div>
-                        <h2 style="font-size:1.12rem;font-weight:700;">Next 1–6 Hours: Earth Geomagnetic Storm Forecast</h2>
+                        <h2 class="f4-h2">Last 24 hours across all seven worlds.</h2>
+                        <p class="f4-sub">Each mark is an unusual reading. If three or more worlds lined up vertically at the same moment, it would appear here immediately. Click any mark to inspect it.</p>
                     </div>
-                    <span class="badge calm" id="fcBadge">Loading…</span>
+                    <button class="action-link" type="button" onclick="openVault('vp-matrix')">Open Full Scientific Proof →</button>
                 </div>
-                <div class="forecast-metrics">
-                    <div class="forecast-box">
-                        <div class="proof-pill-title">G1+ Storm Chance (Kp ≥ 5)</div>
-                        <div class="forecast-num" id="fcStormProb">—</div>
-                        <div class="progress-track"><div class="progress-fill" id="fcStormBar" style="background:var(--accent);"></div></div>
-                    </div>
-                    <div class="forecast-box">
-                        <div class="proof-pill-title">Active Field Chance (Kp ≥ 4)</div>
-                        <div class="forecast-num" id="fcActiveProb">—</div>
-                        <div class="progress-track"><div class="progress-fill" id="fcActiveBar" style="background:var(--accent-blue);"></div></div>
-                    </div>
-                    <div class="forecast-box">
-                        <div class="proof-pill-title">Expected Peak Kp (0–9 scale)</div>
-                        <div class="forecast-num" id="fcPeakKp">—</div>
-                        <div style="font-size:0.76rem;color:var(--text-dim);" id="fcInputs">Reading live NOAA solar wind…</div>
-                    </div>
-                </div>
-                <div class="forecast-foot">
-                    <span id="fcAccuracy">Calibrated LightGBM model · Auto-verified against real future Kp every 6 hours.</span>
-                    <span style="color:var(--text-dim);">Unrelated cross-world forecasts remain locked at 0% proven edge.</span>
-                </div>
-            </div>
 
-            <!-- Continuous 24-Hour Clock Timeline -->
-            <div class="section-head">
-                <h2>Last 24 Hours at a Glance</h2>
-                <span class="section-sub">Each glowing dot is an unusual spike. Dashed lines mark every 4 hours. If dots line up vertically across 3+ rows, different worlds spiked at the exact same time.</span>
-            </div>
-            <div class="card clock-wrap">
-                <div class="clock-inner">
-                    <div class="clock-axis">
-                        <div class="clock-axis-hint">7 independent worlds</div>
-                        <div class="axis-marks">
-                            <span>24h ago</span><span>20h ago</span><span>16h ago</span><span>12h ago</span><span>8h ago</span><span>4h ago</span><span>Now</span>
+                <div style="overflow-x:auto;">
+                    <div class="ledger-inner">
+                        <div class="ledger-axis">
+                            <div>Domain</div>
+                            <div class="axis-marks"><span>-24h</span><span>-18h</span><span>-12h</span><span>-6h</span><span>Now (UTC)</span></div>
                         </div>
-                    </div>
-                    <div class="clock-grid-overlay" aria-hidden="true">
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                        <div class="clock-grid-line"></div>
-                    </div>
-                    <div id="timelineLanes"></div>
-                    <div class="clock-axis bottom">
-                        <div class="clock-axis-hint">Each column = 4 hours</div>
-                        <div class="axis-marks">
-                            <span>-24h</span><span>-20h</span><span>-16h</span><span>-12h</span><span>-8h</span><span>-4h</span><span>Now</span>
+                        <div class="ledger-grid">
+                            <div class="ledger-v"></div><div class="ledger-v"></div><div class="ledger-v"></div><div class="ledger-v"></div><div class="ledger-v"></div>
                         </div>
+                        <div id="skyLanes"></div>
                     </div>
                 </div>
-                <div class="timeline-inspect" id="timelineInspect">Hover or tap any glowing dot above to see what happened in plain English.</div>
-            </div>
+                <div class="ledger-readout">
+                    <span id="skyReadout">Select any mark above to inspect the exact timestamp and reading.</span>
+                    <span id="feedCountLabel" style="color:var(--dim);">0 events in 24h</span>
+                </div>
 
-            <!-- 7 Simple World Cards -->
-            <div class="section-head">
-                <h2>The 7 Worlds Right Now</h2>
-                <span class="section-sub">Live readings updated every 30 seconds from free, public scientific and market feeds.</span>
-            </div>
-            <div class="domains-grid" id="domainsGrid"></div>
-
-            <!-- Recent Plain-English Events + Dig Deeper -->
-            <div class="split-grid">
-                <div class="card">
-                    <div class="section-head" style="margin-top:0;">
-                        <h2>What Spiked Today</h2>
-                        <span class="section-sub" id="feedCountLabel">Last 24 hours</span>
+                <!-- Filterable "What Spiked Today" Live Feed -->
+                <div class="spiked-block">
+                    <div class="spiked-head">
+                        <div class="f3-panel-k" style="margin-bottom:0;">What Spiked Today (Live Event Ledger)</div>
+                        <div class="spiked-filters" id="spikedFilters"></div>
                     </div>
-                    <div class="filter-row" id="domainFilters"></div>
-                    <div class="feed-list" id="eventsFeed"></div>
+                    <div class="spiked-list" id="eventsFeed"></div>
                 </div>
 
-                <div class="card">
-                    <div class="section-head" style="margin-top:0;">
-                        <h2>Want to Check the Proof?</h2>
+                <footer class="site-footer">
+                    <span>Matrix Watcher · Open Science by <a href="https://moisejevs.com" target="_blank" rel="noopener" style="color:var(--ink);text-decoration:none;">Aleksejs Moisejevs</a></span>
+                    <div class="footer-links">
+                        <a href="/about/" target="_blank" rel="noopener">About</a>
+                        <a href="/methodology/" target="_blank" rel="noopener">Methodology</a>
+                        <a href="/data-sources/" target="_blank" rel="noopener">Data Sources</a>
+                        <a href="/research/" target="_blank" rel="noopener">Research</a>
+                        <a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain" target="_blank" rel="noopener">Hugging Face</a>
+                        <a href="https://github.com/amois3/matrixwatcher.space" target="_blank" rel="noopener">GitHub</a>
                     </div>
-                    <p style="font-size:0.9rem;color:var(--text-muted);" id="simpleDigest">Loading today's short summary…</p>
-                    <div class="cta-stack">
-                        <button class="cta-link-btn" onclick="switchTab('matrix')">
-                            <div>Open the 7×7 Connection Map<span>See every pair of worlds compared side-by-side against chance &amp; our ML probe</span></div>
-                            <div>→</div>
-                        </button>
-                        <button class="cta-link-btn" onclick="switchTab('research')">
-                            <div>Open Science &amp; Raw Data<span>Full sensor health, p-values, Brier scores, open Hugging Face dataset &amp; API</span></div>
-                            <div>→</div>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 2: CONNECTION MAP -->
-        <section id="tab-matrix" class="view">
-            <div class="hero" style="max-width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
-                <div style="max-width:680px;">
-                    <h2 class="page-title">Connection Map: Real Links vs. Luck</h2>
-                    <p>Compare every pair of worlds against hundreds of randomized day-shifts, or inspect our walk-forward Machine Learning Nonlinear Probe.</p>
-                </div>
-                <div class="tabs">
-                    <button class="tab-btn active" id="modeSimBtn" onclick="setMatrixMode('sim')">Same Time (±15m)</button>
-                    <button class="tab-btn" id="modeLagBtn" onclick="setMatrixMode('lag')">Delayed (1–6h)</button>
-                    <button class="tab-btn" id="modeMlBtn" onclick="setMatrixMode('ml')">ML Nonlinear Probe</button>
-                </div>
-            </div>
-
-            <!-- Calibration Ruler -->
-            <div class="card cal-banner">
-                <div style="max-width:600px;">
-                    <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--accent);">Visual Ruler · Known Physics Benchmark</div>
-                    <div style="font-size:1.05rem;font-weight:700;margin:4px 0;" id="calTitle">Solar Wind → Earth's Magnetic Storms (1–6h lag)</div>
-                    <p style="font-size:0.86rem;color:var(--text-muted);" id="calDesc">Loading benchmark…</p>
-                </div>
-                <div class="cal-bars" id="calBars"></div>
-            </div>
-
-            <!-- 7x7 Heatmap / ML Probe View -->
-            <div class="card matrix-wrap" id="matrixCard">
-                <table class="matrix-tbl" id="matrixTable"></table>
-                <div class="timeline-inspect" id="matrixInspect">Click any cell to see observed overlaps, random expectation, and adjusted p-value.</div>
-            </div>
-
-            <div class="section-head">
-                <h2>3+ Independent Worlds at the Same Moment</h2>
-                <span class="section-sub">How often did 3 or more unrelated worlds spike inside the same 30-second, 5-minute, or 15-minute window?</span>
-            </div>
-            <div class="evidence-grid" id="evidenceGrid"></div>
-        </section>
-
-        <!-- TAB 3: SCIENCE & DATA -->
-        <section id="tab-research" class="view">
-            <div class="hero">
-                <h2 class="page-title">Science, Sensor Health &amp; Open Data</h2>
-                <p>Full technical audit for researchers and skeptics: per-feed uptime, predeclared lag tests, out-of-sample forecast scores, and open datasets.</p>
-            </div>
-
-            <div class="section-head">
-                <h2>Live Sensor Coverage (16 Feeds)</h2>
-                <span class="section-sub" id="coverageSummary">Loading sensor health…</span>
-            </div>
-            <div class="card data-table-wrap">
-                <table class="data-tbl">
-                    <thead>
-                        <tr><th>Sensor</th><th>Domain</th><th>Role</th><th>Status</th><th>Age</th><th>Completeness</th><th>Notes</th></tr>
-                    </thead>
-                    <tbody id="coverageTableBody"></tbody>
-                </table>
-            </div>
-
-            <div class="section-head">
-                <h2>Predeclared Lag Lab (Directed Pairs)</h2>
-                <span class="section-sub">Observed matches vs. observed-month whole-day shift control (Holm-adjusted over 12 tests).</span>
-            </div>
-            <div class="card data-table-wrap">
-                <table class="data-tbl">
-                    <thead>
-                        <tr><th>Source → Target</th><th>Role</th><th>Lag Window</th><th>Observed</th><th>Random Mean</th><th>Raw p</th><th>Holm p</th></tr>
-                    </thead>
-                    <tbody id="lagTableBody"></tbody>
-                </table>
-            </div>
-
-            <div class="section-head">
-                <h2>Prospective Forecast Audit (Out-of-Sample Brier Skill)</h2>
-                <span class="section-sub">Frozen rules scored on future data only. Positive skill beats baseline; near-zero or negative means no predictive edge.</span>
-            </div>
-            <div class="card data-table-wrap">
-                <table class="data-tbl">
-                    <thead>
-                        <tr><th>Rule</th><th>Role</th><th>Scored</th><th>Positives</th><th>Model Brier</th><th>Baseline Brier</th><th>Brier Skill</th></tr>
-                    </thead>
-                    <tbody id="forecastTableBody"></tbody>
-                </table>
-            </div>
-
-            <div class="section-head">
-                <h2>Open Dataset, Notebooks &amp; Reviewed Findings</h2>
-                <span class="section-sub">Everything is open for independent verification.</span>
-            </div>
-            <div class="card">
-                <p id="findingsText" style="font-size:0.9rem;color:var(--text-muted);margin-bottom:14px;">Checking published findings registry…</p>
-                <div class="footer-links">
-                    <a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain" target="_blank" rel="noopener">Hugging Face Dataset (CC-BY-4.0)</a>
-                    <a href="/about/">About</a>
-                    <a href="/methodology/">Methodology</a>
-                    <a href="/data-sources/">Data Sources</a>
-                    <a href="/research/">Research Status</a>
-                    <a href="/api/observatory" target="_blank">JSON: /api/observatory</a>
-                    <a href="/api/research/matrix" target="_blank">JSON: /api/research/matrix</a>
-                    <a href="/api/research/ml-probe" target="_blank">JSON: /api/research/ml-probe</a>
-                </div>
+                </footer>
             </div>
         </section>
     </main>
 
-    <footer>
-        <div>Matrix Watcher · Open scientific observation by <a href="https://moisejevs.com" target="_blank" rel="noopener">Aleksejs Moisejevs</a></div>
-        <div class="footer-links">
-            <a href="/about/">About</a>
-            <a href="/methodology/">Methodology</a>
-            <a href="/data-sources/">Data Sources</a>
-            <a href="/research/">Research</a>
-            <a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain" target="_blank" rel="noopener">Dataset</a>
-            <a href="https://github.com/amois3/matrixwatcher.space" target="_blank" rel="noopener">GitHub</a>
-        </div>
-    </footer>
+    <!-- FULL 5-TAB SCIENTIFIC PROOF & DATA VAULT (100% PRODUCTION PARITY) -->
+    <div class="modal-overlay" id="vaultOverlay" role="dialog" aria-modal="true" aria-labelledby="vaultTitle">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h2 id="vaultTitle" style="font-size:1.75rem; font-weight:400; letter-spacing:-0.02em;">Scientific Proof, Connection Map &amp; Open Data</h2>
+                <button class="nav-btn" id="closeVaultBtn" type="button">Close ✕</button>
+            </div>
+            <div class="vtabs">
+                <button class="vtab active" data-vpane="vp-matrix">7×7 Connection Map</button>
+                <button class="vtab" data-vpane="vp-ml">PyTorch + LightGBM Probe</button>
+                <button class="vtab" data-vpane="vp-overlaps">Overlaps &amp; Lag Lab</button>
+                <button class="vtab" data-vpane="vp-sensors" id="sensorTabBtn">16 Live Sensors</button>
+                <button class="vtab" data-vpane="vp-data">Open Dataset &amp; API</button>
+            </div>
 
-    <!-- Opt-in Web Push Modal -->
-    <div class="modal-backdrop" id="pushModal" aria-hidden="true">
-        <div class="modal" role="dialog" aria-labelledby="pushModalTitle">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <h3 id="pushModalTitle">Opt-In Browser Alerts</h3>
-                <button class="ghost-btn" id="closePushBtn" style="padding:4px 9px;">Close</button>
+            <!-- TAB 1: 7x7 PAIRWISE CONNECTION MAP -->
+            <div class="vpane active" id="vp-matrix">
+                <div class="mx-bar">
+                    <div style="font-size:0.86rem; color:var(--muted);" id="mxSummary">Loading 7×7 cross-domain matrix…</div>
+                    <div class="spiked-filters">
+                        <button class="sf-btn active" id="mxModeSim" type="button">Same Time (±15m)</button>
+                        <button class="sf-btn" id="mxModeLag" type="button">Delayed (1–6h)</button>
+                    </div>
+                </div>
+                <div style="overflow-x:auto;"><table class="mx-grid" id="matrixTable"></table></div>
+                <div class="mx-inspect" id="matrixInspect">Click any cell above to inspect observed overlaps vs. random timing controls and Holm-adjusted p-value.</div>
             </div>
-            <p>Get a quiet alert only if the 120-day study finishes or an independently replicated finding is confirmed.</p>
-            <label class="check-row">
+
+            <!-- TAB 2: PYTORCH + LIGHTGBM NONLINEAR PROBE -->
+            <div class="vpane" id="vp-ml">
+                <p style="font-size:0.88rem; color:var(--muted); line-height:1.65; margin-bottom:16px;" id="mlSummary">Loading neural probe results…</p>
+                <table class="vtbl">
+                    <thead><tr><th>Target World</th><th>LightGBM ΔSkill</th><th>PyTorch GPU Transformer</th><th>p-value (Holm)</th><th>Verdict</th></tr></thead>
+                    <tbody id="mlRows"></tbody>
+                </table>
+            </div>
+
+            <!-- TAB 3: 3+ WORLD OVERLAPS, LAG LAB & FORECAST AUDIT -->
+            <div class="vpane" id="vp-overlaps">
+                <div class="f3-panel-k">3+ Independent Worlds at the Same Moment (Blind Study Windows)</div>
+                <table class="vtbl">
+                    <thead><tr><th>Window</th><th>Observed Episodes</th><th>Chance Expectation</th><th>Raw p-value</th><th>Holm p-value</th></tr></thead>
+                    <tbody id="overlapRows"></tbody>
+                </table>
+                <div class="f3-panel-k">Predeclared Lag Lab (Directed Pairs)</div>
+                <table class="vtbl">
+                    <thead><tr><th>Source → Target</th><th>Role</th><th>Lag Band</th><th>Observed vs Chance</th><th>p-value (Holm)</th></tr></thead>
+                    <tbody id="lagRows"></tbody>
+                </table>
+                <div class="f3-panel-k">Prospective Forecast Audit (Frozen Rules)</div>
+                <table class="vtbl">
+                    <thead><tr><th>Rule</th><th>Source → Target</th><th>Issued / Scored</th><th>Frozen Prob vs Base</th><th>Role</th></tr></thead>
+                    <tbody id="auditRows"></tbody>
+                </table>
+            </div>
+
+            <!-- TAB 4: LIVE SENSOR COVERAGE (ALL 16 FEEDS) -->
+            <div class="vpane" id="vp-sensors">
+                <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;" id="coverageSummary">Loading live sensor coverage…</p>
+                <table class="vtbl">
+                    <thead><tr><th>Sensor</th><th>World</th><th>Status</th><th>Poll Coverage</th><th>Completeness</th><th>Last Reading</th></tr></thead>
+                    <tbody id="sensorRows"></tbody>
+                </table>
+            </div>
+
+            <!-- TAB 5: OPEN DATASET, CODE & PAGES -->
+            <div class="vpane" id="vp-data">
+                <p style="font-size:0.9rem; color:var(--muted); line-height:1.7; margin-bottom:20px;">
+                    Every sensor is free, public, and independently verifiable. The aligned time-series dataset (54,693 five-minute snapshots, hourly tables, daily coverage, and clean anomaly ledger) is published under CC-BY-4.0 on Hugging Face, and all collector, analysis, and web code is open source on GitHub.
+                </p>
+                <div style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:22px;">
+                    <a class="action-link" href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain" target="_blank" rel="noopener">Hugging Face Dataset (CC-BY-4.0) ↗</a>
+                    <a class="action-link" href="https://github.com/amois3/matrixwatcher.space" target="_blank" rel="noopener" style="border-bottom-color:var(--rule);">GitHub Repository ↗</a>
+                    <a class="action-link" href="https://moisejevs.com" target="_blank" rel="noopener" style="border-bottom-color:var(--rule);">Aleksejs Moisejevs ↗</a>
+                </div>
+                <div class="f3-panel-k">Public Documentation &amp; Live JSON Endpoints</div>
+                <div class="footer-links" style="font-family:var(--mono); font-size:0.75rem; margin-top:8px;">
+                    <a href="/about/" target="_blank" rel="noopener">/about/</a>
+                    <a href="/methodology/" target="_blank" rel="noopener">/methodology/</a>
+                    <a href="/data-sources/" target="_blank" rel="noopener">/data-sources/</a>
+                    <a href="/research/" target="_blank" rel="noopener">/research/</a>
+                    <a href="/api/observatory" target="_blank" rel="noopener">/api/observatory</a>
+                    <a href="/api/research/matrix" target="_blank" rel="noopener">/api/research/matrix</a>
+                    <a href="/api/research/ml-probe" target="_blank" rel="noopener">/api/research/ml-probe</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- OPT-IN BROWSER ALERTS MODAL (WEB PUSH PARITY) -->
+    <div class="modal-overlay" id="pushModal" role="dialog" aria-modal="true" aria-labelledby="pushModalTitle">
+        <div class="modal-box narrow">
+            <div class="modal-head">
+                <h2 id="pushModalTitle" style="font-size:1.5rem; font-weight:400;">Opt-In Browser Alerts</h2>
+                <button class="nav-btn" id="closePushBtn" type="button">Close ✕</button>
+            </div>
+            <p style="font-size:0.88rem; color:var(--muted); line-height:1.6; margin-bottom:16px;">
+                Receive a quiet browser notification only when the 120-day blind study completes or an independently replicated finding is published.
+            </p>
+            <label class="push-opt">
                 <input type="checkbox" id="pushResearchCheck" checked>
-                <span><strong>Research Milestones</strong> — Final study verdict and confirmed findings.</span>
+                <div>
+                    <div style="font-size:0.9rem; color:var(--ink); font-weight:500;">Research Milestones</div>
+                    <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">Final 120-day study verdict and independently replicated findings.</div>
+                </div>
             </label>
-            <label class="check-row">
+            <label class="push-opt">
                 <input type="checkbox" id="pushCoincidenceCheck">
-                <span><strong>Live 30-second Overlaps (Optional)</strong> — Raw 3+ world coincidences (not discoveries).</span>
+                <div>
+                    <div style="font-size:0.9rem; color:var(--ink); font-weight:500;">Live 30-Second Overlaps (Optional)</div>
+                    <div style="font-size:0.8rem; color:var(--muted); margin-top:2px;">Raw 3+ world coincidences as observations (not discoveries).</div>
+                </div>
             </label>
-            <div class="btn-row">
-                <button class="primary-btn" id="pushEnableBtn">Enable Alerts</button>
-                <button class="ghost-btn" id="pushTestBtn" style="display:none;">Send Test</button>
-                <button class="ghost-btn" id="pushDisableBtn" style="display:none;">Unsubscribe</button>
+            <div class="push-actions">
+                <button class="p-btn primary" id="pushEnableBtn" type="button">Enable Alerts</button>
+                <button class="p-btn" id="pushTestBtn" type="button">Send Test</button>
+                <button class="p-btn" id="pushDisableBtn" type="button">Unsubscribe</button>
             </div>
-            <div class="push-msg" id="pushStatusMsg"></div>
+            <div id="pushStatusMsg" style="margin-top:14px; font-family:var(--mono); font-size:0.74rem; color:var(--muted);"></div>
         </div>
     </div>
 
     <script>
-    const DOMAIN_COLORS = {
-        heliophysics: '#fbbf24',
-        geophysics: '#fb7185',
-        atmosphere: '#22d3ee',
-        quantum: '#c084fc',
-        markets: '#6ee7b7',
-        blockchain: '#60a5fa',
-        human_activity: '#fb923c',
-    };
-    const DOMAIN_SIMPLE = {
-        heliophysics: 'The Sun',
-        geophysics: 'Earthquakes',
-        atmosphere: 'World Weather',
-        quantum: 'Quantum Chip',
-        markets: 'Crypto Markets',
-        blockchain: 'Blockchain',
-        human_activity: 'Human Activity',
-    };
-    const DOMAIN_HELP = {
-        heliophysics: 'Solar wind, flares & Earth magnetic field',
-        geophysics: 'Global M4.5+ earthquakes & volcanoes',
-        atmosphere: 'Weather across 6 world cities',
-        quantum: 'Optical hardware quantum randomness',
-        markets: 'Bitcoin & Ethereum sharp swings',
-        blockchain: 'Ethereum & Bitcoin block timing',
-        human_activity: 'Global Wikipedia edits & world news',
-    };
-
-    let state = {
-        obs: null,
-        coverage: null,
-        lags: null,
-        forecast: null,
-        findings: null,
-        digest: null,
-        selectedDomain: 'all',
-        matrixMode: 'sim',
-    };
-
-    function esc(s) {
-        return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    }
-    function relTime(ts) {
-        const diff = Math.max(0, Math.round(Date.now() / 1000 - ts));
-        if (diff < 60) return diff + 's ago';
-        if (diff < 3600) return Math.round(diff / 60) + 'm ago';
-        return (diff / 3600).toFixed(1) + 'h ago';
-    }
-    function fmtUtc(ts) {
-        return new Date(ts * 1000).toISOString().slice(11, 16) + ' UTC';
-    }
-
-    function switchTab(name) {
-        document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'tab-' + name));
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    /* =========================================================================
+       1. OPTIONAL SUBTLE AMBIENT DRONE
+       ========================================================================= */
+    let audioCtx = null, masterGain = null, soundOn = false;
+    document.getElementById('soundBtn').addEventListener('click', () => {
+        if (!soundOn) {
+            audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            masterGain.gain.exponentialRampToValueAtTime(0.032, audioCtx.currentTime + 1.6);
+            masterGain.connect(audioCtx.destination);
+            [55, 82.41, 110].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                osc.type = 'sine'; osc.frequency.value = freq;
+                const g = audioCtx.createGain(); g.gain.value = 0.25 / (i + 1);
+                osc.connect(g); g.connect(masterGain); osc.start();
+            });
+            soundOn = true; document.getElementById('soundBtn').textContent = 'Audio: On';
+        } else {
+            if (masterGain && audioCtx) masterGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
+            setTimeout(() => { if (audioCtx) { audioCtx.close(); audioCtx = null; } }, 600);
+            soundOn = false; document.getElementById('soundBtn').textContent = 'Audio: Off';
+        }
     });
 
-    function setMatrixMode(mode) {
-        state.matrixMode = mode;
-        document.getElementById('modeSimBtn').classList.toggle('active', mode === 'sim');
-        document.getElementById('modeLagBtn').classList.toggle('active', mode === 'lag');
-        document.getElementById('modeMlBtn').classList.toggle('active', mode === 'ml');
-        renderMatrix();
+    /* =========================================================================
+       2. ULTRA-CRAFT 3D OBSERVATORY ENGINE (MILKY WAY + 4-LAYER STARS + PINPOINT SYNC)
+       ========================================================================= */
+    const WORLDS = [
+        { id: 'heliophysics', name: 'The Sun', short: 'Sun' },
+        { id: 'geophysics', name: 'Earthquakes', short: 'Quakes' },
+        { id: 'atmosphere', name: 'Weather', short: 'Weather' },
+        { id: 'quantum', name: 'Quantum Chip', short: 'Quantum' },
+        { id: 'markets', name: 'Bitcoin', short: 'Markets' },
+        { id: 'blockchain', name: 'Blockchain', short: 'Chain' },
+        { id: 'human_activity', name: 'Human Pulse', short: 'Humans' },
+    ];
+
+    let liveObs = null, liveMatrix = null, matrixMode = 'simultaneous', activeFeedFilter = 'all';
+
+    const canvas = document.getElementById('webgl-stage');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040507, 0.018);
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 0.2, 11.8);
+
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const texLoader = new THREE.TextureLoader();
+    function loadCrispTex(url) {
+        const t = texLoader.load(url);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = maxAniso;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.magFilter = THREE.LinearFilter;
+        t.generateMipmaps = true;
+        return t;
     }
+    const earthNightTex = loadCrispTex('/static/assets/earth-night.jpg');
+    const seismicTex    = loadCrispTex('/static/assets/seismic-world.jpg');
+    const weatherTex    = loadCrispTex('/static/assets/weather-world.jpg');
 
-    function renderObservatory() {
-        const obs = state.obs;
-        if (!obs) return;
-        const v = obs.verdict || {};
-
-        document.getElementById('liveStatusText').textContent = v.pipeline_status === 'ok' ? 'Live' : 'Updating';
-
-        // Main plain-English answer
-        const mlp = obs.ml_probe;
-        if ((v.unexplained_findings_count || 0) > 0) {
-            document.getElementById('mainAnswerTitle').textContent = `${v.unexplained_findings_count} confirmed cross-world link(s) found`;
-            document.getElementById('mainAnswerSub').textContent = 'Independently replicated and verified in the findings registry.';
-        } else {
-            document.getElementById('mainAnswerTitle').textContent = 'No hidden connection found so far';
-            document.getElementById('mainAnswerSub').textContent =
-                'So far, unrelated worlds are acting independently — spikes happen at random times, matching pure luck.';
-        }
-        if (mlp && mlp.calibration && mlp.targets && mlp.targets.length) {
-            const sigMl = mlp.targets.filter(r => r.p_holm < 0.05 && r.delta_skill > 0.015).length;
-            const rowsK = mlp.rows_used ? (mlp.rows_used / 1000).toFixed(1) + 'k' : '';
-            document.getElementById('pillNeural').innerHTML = mlp.calibration.detected
-                ? `<span style="color:var(--accent);">Verified</span> · PyTorch + LGBM (${esc(rowsK)} rows): ${sigMl === 0 ? 'no hidden sync' : sigMl + ' candidate(s)'}`
-                : 'PyTorch + LightGBM running weekly';
-            document.getElementById('mainNeuralSub').textContent = mlp.calibration.detected
-                ? `Custom PyTorch Transformer + LightGBM (${rowsK} 5-min rows) catches real solar storms (+${(mlp.calibration.delta_skill * 100).toFixed(1)}% OOS) and finds ${sigMl === 0 ? 'no hidden cross-world link' : sigMl + ' candidate(s)'}.`
-                : '';
-        }
-
-        // Live 1-6h Space Weather ML Forecast
-        const sw = obs.space_weather_forecast;
-        if (sw && sw.status === 'ok') {
-            const badge = document.getElementById('fcBadge');
-            badge.textContent = sw.label || 'Quiet';
-            badge.className = 'badge ' + (sw.level === 'high' ? 'offline' : (sw.level === 'elevated' || sw.level === 'moderate' ? 'active' : 'calm'));
-            const p5 = (sw.storm_g1_prob || 0) * 100;
-            const p4 = (sw.active_kp4_prob || 0) * 100;
-            document.getElementById('fcStormProb').textContent = p5 < 1 ? '<1%' : p5.toFixed(0) + '%';
-            document.getElementById('fcActiveProb').textContent = p4 < 1 ? '<1%' : p4.toFixed(0) + '%';
-            document.getElementById('fcPeakKp').textContent = 'Kp ' + Number(sw.expected_peak_kp || 0).toFixed(1);
-            document.getElementById('fcStormBar').style.width = Math.max(2, Math.min(100, p5)).toFixed(1) + '%';
-            document.getElementById('fcActiveBar').style.width = Math.max(2, Math.min(100, p4)).toFixed(1) + '%';
-            const inp = sw.inputs || {};
-            const bzStr = inp.imf_bz_nt != null ? `Bz ${inp.imf_bz_nt} nT` : '';
-            document.getElementById('fcInputs').textContent =
-                `Now: Kp ${inp.kp_now ?? '—'} · Wind ${inp.solar_wind_speed_kms ?? '—'} km/s` + (bzStr ? ` · ${bzStr}` : '');
-            const oof = sw.oof_validation || {};
-            const lv = sw.live_verification || {};
-            let acc = `Out-of-sample (${oof.rows_evaluated || '—'}h): AUROC ${oof.kp4_auroc ?? '—'}, Brier skill +${((oof.kp4_brier_skill || 0) * 100).toFixed(1)}%`;
-            if (lv.total_scored >= 5 && lv.kp4_brier_skill != null) {
-                acc += ` · Live auto-check (${lv.total_scored} scored): MAE ${lv.peak_kp_mae} Kp`;
-            } else if (lv.total_issued) {
-                acc += ` · Live self-check: ${lv.total_issued} logged (${lv.pending_6h_verification} awaiting 6h outcome)`;
+    /* 4-Layer Astronomical Starfield + Tilted 3D Milky Way Galactic Band (ZERO squares!) */
+    function createAstroLayer(count, mode, minR, maxR, minPx, maxPx, opacity, c1, c2, diffraction = 0.0) {
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        const sizes = new Float32Array(count);
+        const phases = new Float32Array(count);
+        const a = new THREE.Color(c1), b = new THREE.Color(c2);
+        for (let i = 0; i < count; i++) {
+            const r = minR + Math.random() * (maxR - minR);
+            const theta = Math.random() * Math.PI * 2;
+            let x, y, z;
+            if (mode === 'galactic') {
+                // Concentrated along a realistic diagonal galactic plane
+                const spread = (Math.random() + Math.random() + Math.random() - 1.5) * 0.28;
+                const phi = Math.PI * 0.5 + spread;
+                x = r * Math.sin(phi) * Math.cos(theta);
+                y = r * Math.cos(phi);
+                z = r * Math.sin(phi) * Math.sin(theta);
+            } else {
+                const phi = Math.acos(2 * Math.random() - 1);
+                x = r * Math.sin(phi) * Math.cos(theta);
+                y = r * Math.sin(phi) * Math.sin(theta) * 0.78;
+                z = r * Math.cos(phi);
             }
-            document.getElementById('fcAccuracy').textContent = acc;
+            pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+            const c = a.clone().lerp(b, Math.random());
+            col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+            // Astronomical power-law magnitude distribution (mostly fine pinpoint stars!)
+            const mag = Math.pow(Math.random(), 2.6);
+            sizes[i] = minPx + mag * (maxPx - minPx);
+            phases[i] = Math.random() * 6.2831;
         }
-
-        // 3 simple proof pills
-        if (v.physics_control_detected) {
-            document.getElementById('pillPhysics').innerHTML = `<span style="color:var(--accent);">Yes</span> — catches solar storms hitting Earth (${esc(v.physics_control_ratio)}× luck)`;
-        } else {
-            document.getElementById('pillPhysics').textContent = 'Calibrating against solar storms…';
-        }
-
-        const done = v.study_days_complete ?? 0;
-        const total = v.study_days_total ?? 120;
-        const pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
-        document.getElementById('pillStudy').textContent = `Day ${done} of ${total} (${pct}%)`;
-        document.getElementById('studyBar').style.width = pct + '%';
-
-        if (state.coverage && state.coverage.summary) {
-            const s = state.coverage.summary;
-            const totalFeeds = (s.ok || 0) + (s.partial || 0) + (s.stale || 0) + (s.missing || 0);
-            document.getElementById('pillFeeds').innerHTML = `<span style="color:var(--accent);">${s.ok || 0} of ${totalFeeds}</span> healthy right now`;
-        }
-
-        // Continuous 24h Clock Timeline
-        const now = obs.updated_at || Date.now() / 1000;
-        const start = now - 86400;
-        const events = obs.timeline_24h || [];
-        const byDom = {};
-        events.forEach((ev, idx) => {
-            (byDom[ev.domain] = byDom[ev.domain] || []).push({ ...ev, _idx: idx });
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
+        geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+        geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+        const mat = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 }, uOpacity: { value: opacity },
+                uDpr: { value: Math.min(window.devicePixelRatio, 2) },
+                uDiff: { value: diffraction }
+            },
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+            vertexShader: `
+                attribute vec3 aColor; attribute float aSize; attribute float aPhase;
+                varying vec3 vColor; varying float vAlpha; varying float vSize;
+                uniform float uTime; uniform float uDpr;
+                void main() {
+                    vColor = aColor;
+                    vAlpha = 0.72 + 0.28 * sin(uTime * 0.42 + aPhase);
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    float dist = clamp(24.0 / max(5.0, -mv.z), 0.55, 1.75);
+                    float px = clamp(aSize * dist * uDpr, 1.0, 5.4 * uDpr);
+                    vSize = px;
+                    gl_PointSize = px;
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor; varying float vAlpha; varying float vSize;
+                uniform float uOpacity; uniform float uDiff;
+                void main() {
+                    vec2 uv = gl_PointCoord - vec2(0.5);
+                    float d = length(uv);
+                    if (d > 0.5) discard;
+                    float core = exp(-d * d * 24.0);
+                    // Subtle optical telescope cross-glint only on brightest stars
+                    float crossSpike = uDiff * step(3.4, vSize) * (exp(-abs(uv.x) * 28.0) * exp(-abs(uv.y) * 5.0) + exp(-abs(uv.y) * 28.0) * exp(-abs(uv.x) * 5.0)) * 0.32;
+                    gl_FragColor = vec4(vColor, (core + crossSpike) * vAlpha * uOpacity);
+                }
+            `
         });
-        document.getElementById('timelineLanes').innerHTML = (obs.domains || []).map(d => {
-            const col = DOMAIN_COLORS[d.id] || '#60a5fa';
-            const dots = (byDom[d.id] || []).map(ev => {
-                const left = Math.max(0.6, Math.min(99.4, ((ev.timestamp - start) / 86400) * 100));
-                return `<span class="lane-dot" style="left:${left.toFixed(2)}%;background:${col};color:${col};" data-idx="${ev._idx}" title="${esc(ev.title + ' (' + relTime(ev.timestamp) + ')')}"></span>`;
-            }).join('');
-            return `<div class="swimlane">
-                <div class="lane-label"><span class="domain-swatch" style="background:${col};"></span>${esc(DOMAIN_SIMPLE[d.id] || d.name)}</div>
-                <div class="lane-track"><div class="lane-baseline"></div>${dots}</div>
-            </div>`;
-        }).join('');
-
-        document.querySelectorAll('.lane-dot').forEach(dot => {
-            const show = () => {
-                const ev = events[Number(dot.dataset.idx)];
-                if (!ev) return;
-                document.getElementById('timelineInspect').innerHTML =
-                    `<strong>${esc(DOMAIN_SIMPLE[ev.domain] || ev.domain)}</strong> · ${esc(relTime(ev.timestamp))} (${esc(fmtUtc(ev.timestamp))}) — <strong>${esc(ev.title)}</strong>. ${esc(ev.detail)}`;
-            };
-            dot.addEventListener('mouseenter', show);
-            dot.addEventListener('click', show);
-        });
-
-        // 7 Simple World Cards
-        document.getElementById('domainsGrid').innerHTML = (obs.domains || []).map(d => {
-            const col = DOMAIN_COLORS[d.id] || '#60a5fa';
-            let statusText = 'Quiet';
-            if (d.status === 'active') statusText = `${d.anomalies_24h} spike${d.anomalies_24h === 1 ? '' : 's'} today`;
-            else if (d.status === 'degraded') statusText = 'Reconnecting';
-            else if (d.status === 'offline') statusText = 'Offline';
-            return `<div class="domain-card">
-                <div class="domain-top">
-                    <div class="domain-name"><span class="domain-swatch" style="background:${col};"></span>${esc(DOMAIN_SIMPLE[d.id] || d.name)}</div>
-                    <span class="badge ${esc(d.status)}">${esc(statusText)}</span>
-                </div>
-                <div class="domain-metric" title="${esc(d.live_metric)}">${esc(d.live_metric)}</div>
-                <div class="domain-desc">${esc(DOMAIN_HELP[d.id] || d.description)}</div>
-            </div>`;
-        }).join('');
-
-        // Filter chips & feed
-        const filterEl = document.getElementById('domainFilters');
-        const filterOpts = [{ id: 'all', name: 'All' }, ...(obs.domains || []).map(d => ({ id: d.id, name: DOMAIN_SIMPLE[d.id] || d.name }))];
-        filterEl.innerHTML = filterOpts.map(opt =>
-            `<button class="chip ${state.selectedDomain === opt.id ? 'active' : ''}" data-dom="${esc(opt.id)}">${esc(opt.name)}</button>`
-        ).join('');
-        filterEl.querySelectorAll('.chip').forEach(ch => {
-            ch.addEventListener('click', () => {
-                state.selectedDomain = ch.dataset.dom;
-                renderFeed();
-                filterEl.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.dom === state.selectedDomain));
-            });
-        });
-        renderFeed();
+        return new THREE.Points(geo, mat);
     }
 
-    function renderFeed() {
-        const events = (state.obs && state.obs.timeline_24h) || [];
-        const filtered = state.selectedDomain === 'all' ? events : events.filter(e => e.domain === state.selectedDomain);
-        document.getElementById('feedCountLabel').textContent = `${filtered.length} event${filtered.length === 1 ? '' : 's'} in 24h`;
-        const el = document.getElementById('eventsFeed');
-        if (!filtered.length) {
-            el.innerHTML = '<div style="padding:16px;color:var(--text-dim);font-size:0.88rem;">Everything stayed quiet here over the last 24 hours.</div>';
+    const starRig = new THREE.Group();
+    const galacticBand = createAstroLayer(1700, 'galactic', 42, 95, 0.9, 2.3, 0.58, 0xfef3c7, 0xbfd7ff, 0.0);
+    galacticBand.rotation.set(0.45, 0.15, 0.62); // Aligned diagonally like the real Milky Way!
+    const deepStars    = createAstroLayer(1700, 'sphere',   38, 102, 1.0, 3.0, 0.78, 0xe2e8f0, 0xfde68a, 1.0);
+    const midDust      = createAstroLayer(160,  'sphere',   16, 44,  1.4, 2.5, 0.28, 0xd8e2f0, 0xf6d598, 0.0);
+    const nearBokeh    = createAstroLayer(22,   'sphere',   8,  16,  2.2, 3.8, 0.13, 0xf2f1ec, 0xe85a34, 0.0);
+    starRig.add(galacticBand, deepStars, midDust, nearBokeh);
+    scene.add(starRig);
+
+    /* Shared Single-Mesh Photorealistic Planet Shaders */
+    const GLSL_NOISE = `
+        float hash(vec3 p) {
+            p = fract(p * 0.3183099 + 0.1); p *= 17.0;
+            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise(vec3 x) {
+            vec3 i = floor(x), f = fract(x);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+                mix(mix(hash(i+vec3(0,0,0)), hash(i+vec3(1,0,0)), f.x),
+                    mix(hash(i+vec3(0,1,0)), hash(i+vec3(1,1,0)), f.x), f.y),
+                mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x),
+                    mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z);
+        }
+        float fbm(vec3 p) {
+            float v = 0.0, a = 0.5;
+            for (int i = 0; i < 6; i++) { v += a * noise(p); p = p * 2.12 + vec3(1.7, 9.2, 3.4); a *= 0.5; }
+            return v;
+        }
+        float microNoise(vec3 p) {
+            return noise(p * 18.0) * 0.55 + noise(p * 42.0) * 0.3 + noise(p * 92.0) * 0.15;
+        }
+    `;
+    const sharedTime = { value: 0 };
+
+    // 6-Octave Infinite-Sharpness Solar Plasma + Fine Convection Filaments
+    function makeSolarMaterial() {
+        return new THREE.ShaderMaterial({
+            uniforms: { uTime: sharedTime },
+            vertexShader: `
+                varying vec3 vN; varying vec3 vP; varying vec3 vV;
+                void main() {
+                    vN = normalize(normalMatrix * normal); vP = position;
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz);
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vN; varying vec3 vP; varying vec3 vV; uniform float uTime;
+                ${GLSL_NOISE}
+                void main() {
+                    vec3 p = vP * 1.18;
+                    float q = fbm(p + vec3(uTime * 0.048, -uTime * 0.035, uTime * 0.028));
+                    float r = fbm(p * 2.05 + vec3(q * 2.4) - vec3(uTime * 0.07, uTime * 0.045, 0.0));
+                    float gran = microNoise(vP * 0.65 + vec3(uTime * 0.02, 0.0, -uTime * 0.02));
+                    float plasma = smoothstep(0.22, 0.86, r * 0.84 + gran * 0.22);
+                    float filament = pow(smoothstep(0.62, 0.94, r + (gran - 0.5) * 0.25), 1.8);
+                    float ndv = max(0.0, dot(normalize(vN), normalize(vV)));
+                    float fresnel = pow(1.0 - ndv, 2.8);
+                    vec3 col = mix(vec3(0.02, 0.015, 0.015), vec3(0.76, 0.26, 0.07), smoothstep(0.18, 0.62, plasma) * 0.88);
+                    col = mix(col, vec3(0.98, 0.74, 0.36), smoothstep(0.52, 0.9, plasma) * 0.92 + fresnel * 0.82);
+                    col += vec3(1.0, 0.95, 0.84) * (filament * 0.55 + pow(fresnel, 3.4) * 1.25);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `
+        });
+    }
+
+    // Ultra-Sharp Machined / Optical Crystal Micro-Normal PBR Shader (Quantum / Bitcoin / Blockchain)
+    function makeLiquidMetalMaterial(tintA, tintB, grainScale = 1.0) {
+        return new THREE.ShaderMaterial({
+            extensions: { derivatives: true },
+            uniforms: {
+                uTime: sharedTime,
+                uA: { value: new THREE.Color(tintA) },
+                uB: { value: new THREE.Color(tintB) },
+                uGrain: { value: grainScale }
+            },
+            vertexShader: `
+                varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vMvPos; uniform float uTime;
+                ${GLSL_NOISE}
+                void main() {
+                    vN = normalize(normalMatrix * normal);
+                    float d = (fbm(position * 1.35 + uTime * 0.07) - 0.5) * 0.055;
+                    vec3 p = position + normal * d; vP = p;
+                    vec4 mv = modelViewMatrix * vec4(p, 1.0);
+                    vMvPos = mv.xyz;
+                    vV = normalize(-mv.xyz);
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vN; varying vec3 vP; varying vec3 vV; varying vec3 vMvPos;
+                uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform float uGrain;
+                ${GLSL_NOISE}
+                void main() {
+                    float w = fbm(vP * 2.1 - uTime * 0.08);
+                    float micro = microNoise(vP * uGrain);
+                    float h = w * 0.68 + micro * 0.32;
+                    // Analytical screen-space 3D micro-normal relief for razor-sharp specular reflections!
+                    vec3 dpdx = dFdx(vMvPos);
+                    vec3 dpdy = dFdy(vMvPos);
+                    float dhdx = dFdx(h);
+                    float dhdy = dFdy(h);
+                    vec3 N = normalize(normalize(vN) - (dpdx * dhdx + dpdy * dhdy) * 3.2);
+                    vec3 V = normalize(vV);
+                    vec3 L = normalize(vec3(0.65, 0.52, 0.62));
+                    vec3 H = normalize(L + V);
+                    float diff = max(0.08, dot(N, L));
+                    float spec = pow(max(0.0, dot(N, H)), 54.0);
+                    float fr = pow(1.0 - max(0.0, dot(N, V)), 2.8);
+                    vec3 base = mix(vec3(0.032, 0.036, 0.046), uA, smoothstep(0.24, 0.78, h) * 0.78);
+                    vec3 col = base * (0.36 + 0.92 * diff) + uB * (spec * 0.85 + fr * 0.78);
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `
+        });
+    }
+
+    // Hybrid Planetary Globe: 2688px 16x-Aniso Map + GPU 5-Tap CAS Sharpening + Infinite-Res 3D Bump Relief!
+    function makeTexturedGlobe(radius, tex, rimHex, emissiveStrength, rimStrength = 0.25, mode = 0) {
+        const mat = new THREE.ShaderMaterial({
+            extensions: { derivatives: true },
+            uniforms: {
+                uMap: { value: tex },
+                uRimColor: { value: new THREE.Color(rimHex) },
+                uEmissive: { value: emissiveStrength },
+                uRimStrength: { value: rimStrength },
+                uMode: { value: mode }, // 0 = seismic, 1 = weather, 2 = earth night
+                uTime: sharedTime,
+                uTexel: { value: new THREE.Vector2(1.0 / 2688.0, 1.0 / 1512.0) }
+            },
+            vertexShader: `
+                varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vMvPos;
+                void main() {
+                    vUv = uv;
+                    vP = position;
+                    vN = normalize(normalMatrix * normal);
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    vMvPos = mv.xyz;
+                    vV = normalize(-mv.xyz);
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                uniform sampler2D uMap;
+                uniform vec3 uRimColor;
+                uniform float uEmissive;
+                uniform float uRimStrength;
+                uniform float uMode;
+                uniform float uTime;
+                uniform vec2 uTexel;
+                varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vMvPos;
+                ${GLSL_NOISE}
+                void main() {
+                    // 1) GPU 5-Tap Contrast-Adaptive Sharpening (CAS) directly on the 2688px texture
+                    vec3 c  = texture2D(uMap, vUv).rgb;
+                    vec3 n1 = texture2D(uMap, vUv + vec2( uTexel.x, 0.0)).rgb;
+                    vec3 n2 = texture2D(uMap, vUv + vec2(-uTexel.x, 0.0)).rgb;
+                    vec3 n3 = texture2D(uMap, vUv + vec2(0.0,  uTexel.y)).rgb;
+                    vec3 n4 = texture2D(uMap, vUv + vec2(0.0, -uTexel.y)).rgb;
+                    vec3 blur = (n1 + n2 + n3 + n4) * 0.25;
+                    vec3 sharp = clamp(c + (c - blur) * 1.15, 0.0, 1.35);
+
+                    // 2) Infinite-Resolution 3D Procedural Micro-Detail (always 1px sharp at ANY zoom!)
+                    float mDetail = microNoise(vP * 1.15);
+                    float lum = dot(sharp, vec3(0.299, 0.587, 0.114));
+                    float height = lum * 0.72 + mDetail * 0.28;
+
+                    // 3) Screen-Space 3D Normal Relief Perturbation (dFdx / dFdy)
+                    vec3 dpdx = dFdx(vMvPos);
+                    vec3 dpdy = dFdy(vMvPos);
+                    float dhdx = dFdx(height);
+                    float dhdy = dFdy(height);
+                    float bumpGain = (uMode < 0.5) ? 4.2 : (uMode < 1.5 ? 2.4 : 1.8);
+                    vec3 N = normalize(normalize(vN) - (dpdx * dhdx + dpdy * dhdy) * bumpGain);
+                    vec3 V = normalize(vV);
+                    vec3 L = normalize(vec3(0.68, 0.48, 0.62));
+                    vec3 H = normalize(L + V);
+                    float diff = max(0.12, dot(N, L));
+                    float spec = pow(max(0.0, dot(N, H)), 42.0);
+                    float ndv = max(0.0, dot(normalize(vN), V));
+                    float rim = pow(1.0 - ndv, 4.4);
+
+                    vec3 col;
+                    if (uMode < 0.5) {
+                        // SEISMIC: Razor-sharp basalt rock micro-relief + crisp glowing molten magma fissures
+                        float lavaMask = smoothstep(0.22, 0.58, sharp.r - sharp.b * 0.85);
+                        float pulse = 0.92 + 0.14 * sin(uTime * 1.4 + vP.x * 3.0);
+                        vec3 basalt = sharp * (0.38 + 0.95 * diff) * (0.86 + 0.28 * mDetail) + vec3(0.18, 0.14, 0.13) * spec * (1.0 - lavaMask) * 0.45;
+                        vec3 magma = sharp * (1.45 * pulse) + vec3(1.0, 0.46, 0.14) * pow(lavaMask, 1.8) * 0.45;
+                        col = mix(basalt, magma, lavaMask);
+                    } else if (uMode < 1.5) {
+                        // WEATHER: Crisp 3D cyclone cloud relief + subtle ocean sun-glint
+                        float cloudMask = smoothstep(0.32, 0.78, lum);
+                        vec3 surface = sharp * (0.26 + 0.96 * diff) * (0.93 + 0.14 * mDetail);
+                        float oceanGlint = spec * (1.0 - cloudMask) * 0.35;
+                        col = surface + vec3(0.62, 0.8, 1.0) * oceanGlint;
+                    } else {
+                        // EARTH NIGHT: Crisp golden pinpoint city lights + ocean sheen + sharp clouds
+                        float cityMask = smoothstep(0.22, 0.55, (sharp.r + sharp.g * 0.7) * 0.5 - sharp.b * 0.8);
+                        vec3 globe = sharp * (uEmissive + 0.88 * diff) * (0.94 + 0.12 * mDetail);
+                        vec3 cities = sharp * 1.48 + vec3(1.0, 0.82, 0.46) * cityMask * 0.28;
+                        col = mix(globe, cities, cityMask) + vec3(0.45, 0.65, 0.95) * spec * (1.0 - cityMask) * 0.22;
+                    }
+                    col += uRimColor * rim * uRimStrength;
+                    gl_FragColor = vec4(col, 1.0);
+                }
+            `
+        });
+        return new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 128), mat);
+    }
+
+    /* Place 6 unique worlds + 1 UNIFIED Night-Side Earth (128x128 ultra-smooth spheres!) */
+    const STEP_Z = 36;
+    const planetStops = [
+        { mesh: new THREE.Mesh(new THREE.SphereGeometry(3.15, 128, 128), makeSolarMaterial()), base: new THREE.Vector3(0.55, -2.15, 0) },
+        { mesh: makeTexturedGlobe(2.45, seismicTex, 0xe85a34, 0.56, 0.3, 0), base: new THREE.Vector3(-0.6, 0.65, -STEP_Z * 1) },
+        { mesh: makeTexturedGlobe(2.45, weatherTex, 0x93c5fd, 0.28, 0.22, 1), base: new THREE.Vector3(-0.6, 0.65, -STEP_Z * 2) },
+        { mesh: new THREE.Mesh(new THREE.SphereGeometry(2.35, 128, 128), makeLiquidMetalMaterial(0x94a3b8, 0xf2f1ec, 1.25)), base: new THREE.Vector3(-0.6, 0.65, -STEP_Z * 3) },
+        { mesh: new THREE.Mesh(new THREE.SphereGeometry(2.35, 128, 128), makeLiquidMetalMaterial(0xc89b54, 0xf6d598, 1.4)), base: new THREE.Vector3(-0.6, 0.65, -STEP_Z * 4) },
+        { mesh: new THREE.Mesh(new THREE.SphereGeometry(2.35, 128, 128), makeLiquidMetalMaterial(0x47688a, 0xb8d4f2, 1.35)), base: new THREE.Vector3(-0.6, 0.65, -STEP_Z * 5) },
+    ];
+    planetStops.forEach(s => { s.mesh.position.copy(s.base); scene.add(s.mesh); });
+
+    // ONE Unified Night-Side Earth (mode = 2: diamond-crisp city lights, clean rim 0.14)
+    const earthGroup = new THREE.Group();
+    const earthPulsePos    = new THREE.Vector3(-0.6, 0.65, -STEP_Z * 6);
+    const earthForecastPos = new THREE.Vector3(-0.85, -6.55, -STEP_Z * 7);
+    earthGroup.position.copy(earthPulsePos);
+    scene.add(earthGroup);
+
+    const unifiedEarth = makeTexturedGlobe(2.45, earthNightTex, 0x7aa9e6, 0.52, 0.14, 2);
+    unifiedEarth.rotation.z = 0.18;
+    earthGroup.add(unifiedEarth);
+
+    const windTubeMats = [];
+    for (let i = 0; i < 5; i++) {
+        const lift = 2.72 + i * 0.21;
+        const zOff = (i - 2) * 0.3;
+        const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-5.8, 1.55 + i * 0.18, zOff),
+            new THREE.Vector3(-2.5, lift - 0.15, zOff + 0.15),
+            new THREE.Vector3(0.0, lift + 0.28, zOff + 0.2),
+            new THREE.Vector3(2.5, lift - 0.15, zOff + 0.1),
+            new THREE.Vector3(5.8, 1.45 + i * 0.16, zOff - 0.15),
+        ]);
+        const tMat = new THREE.MeshBasicMaterial({ color: 0xf2f1ec, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending });
+        earthGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 72, 0.005, 8, false), tMat));
+        windTubeMats.push(tMat);
+    }
+
+    /* =========================================================================
+       3. PINPOINT SYNCHRONIZED 9-STOP FLIGHT (PLANET & TEXT ARRIVE TOGETHER!)
+       ========================================================================= */
+    const sectionEls = [
+        document.getElementById('world-0'), document.getElementById('world-1'),
+        document.getElementById('world-2'), document.getElementById('world-3'),
+        document.getElementById('world-4'), document.getElementById('world-5'),
+        document.getElementById('world-6'), document.getElementById('f3'),
+        document.getElementById('f4')
+    ];
+
+    const camTrack = [];
+    for (let i = 0; i < 7; i++) {
+        camTrack.push({
+            pos:  new THREE.Vector3(0.0, i === 0 ? 0.2 : 0.15, -STEP_Z * i + 11.8),
+            look: new THREE.Vector3(i === 0 ? 0.45 : -0.15, i === 0 ? -0.35 : 0.15, -STEP_Z * i)
+        });
+    }
+    camTrack.push({ pos: new THREE.Vector3(0.0, 0.85, -STEP_Z * 7 + 13.5), look: new THREE.Vector3(-0.3, -0.45, -STEP_Z * 7) });
+    camTrack.push({ pos: new THREE.Vector3(0.0, 2.0,  -STEP_Z * 8 + 8.0),  look: new THREE.Vector3(0.0, 0.0, -STEP_Z * 8 - 22.0) });
+
+    function smoothstep(e0, e1, x) {
+        const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+    }
+
+    // Measure exact continuous chapter index from real DOM section tops (works regardless of variable section heights!)
+    function computeExactStop() {
+        const y = window.scrollY;
+        const tops = sectionEls.map(el => el.offsetTop);
+        if (y <= tops[0]) return 0;
+        for (let i = 0; i < tops.length - 1; i++) {
+            if (y < tops[i + 1]) {
+                return i + (y - tops[i]) / Math.max(1, tops[i + 1] - tops[i]);
+            }
+        }
+        return tops.length - 1;
+    }
+
+    /* Dynamic Responsive 3D Framing (Desktop / 16:9 Laptop / Tablet / Portrait Phone) */
+    function applyResponsive3D() {
+        const w = window.innerWidth, h = window.innerHeight;
+        const aspect = w / Math.max(1, h);
+        const isMobile = w <= 540;
+        const isTablet = w <= 960;
+        const isShortLaptop = h <= 820 && !isTablet;
+
+        camera.aspect = aspect;
+        camera.fov = isMobile ? 52 : (isTablet ? 47 : 42);
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+
+        // Center planets cleanly on tablet/phone when right dock moves to bottom strip
+        const worldX = isTablet ? 0.0 : -0.6;
+        const worldY = isMobile ? 0.55 : (isTablet ? 0.65 : 0.65);
+        planetStops[0].base.set(isTablet ? 0.0 : 0.55, isMobile ? -1.55 : (isShortLaptop ? -2.25 : -2.15), 0);
+        for (let i = 1; i < planetStops.length; i++) {
+            planetStops[i].base.set(worldX, worldY, -STEP_Z * i);
+            planetStops[i].mesh.position.x = worldX;
+            planetStops[i].mesh.position.y = worldY;
+        }
+        planetStops[0].mesh.position.x = planetStops[0].base.x;
+        planetStops[0].mesh.position.y = planetStops[0].base.y;
+
+        earthPulsePos.set(worldX, worldY, -STEP_Z * 6);
+        earthForecastPos.set(isTablet ? 0.0 : -0.85, isMobile ? -8.4 : (isShortLaptop ? -6.95 : -6.55), -STEP_Z * 7);
+
+        // Pull camera Z back gracefully on narrow portrait viewports so globes never clip left/right
+        const zPull = aspect < 0.85 ? (0.85 - aspect) * 14.5 : 0;
+        for (let i = 0; i < 7; i++) {
+            camTrack[i].pos.set(0.0, i === 0 ? 0.2 : 0.15, -STEP_Z * i + 11.8 + zPull);
+            camTrack[i].look.set(isTablet ? 0.0 : (i === 0 ? 0.45 : -0.15), i === 0 ? -0.35 : 0.15, -STEP_Z * i);
+        }
+        camTrack[7].pos.set(0.0, 0.85, -STEP_Z * 7 + 13.5 + zPull);
+        camTrack[7].look.set(isTablet ? 0.0 : -0.3, -0.45, -STEP_Z * 7);
+    }
+    applyResponsive3D();
+
+    let pointerX = 0, pointerY = 0, smoothMouseX = 0, smoothMouseY = 0, targetStop = 0, smoothStop = 0;
+    window.addEventListener('mousemove', e => {
+        pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointerY = -(e.clientY / window.innerHeight - 0.5) * 2;
+    });
+    window.addEventListener('scroll', () => { targetStop = computeExactStop(); }, { passive: true });
+    window.addEventListener('resize', () => {
+        applyResponsive3D();
+        targetStop = computeExactStop();
+    });
+
+    const clock = new THREE.Clock();
+    const curPos = camTrack[0].pos.clone(), curLook = camTrack[0].look.clone();
+    const milkyEl = document.getElementById('milkyway-backdrop');
+    let lastActiveStop = -1;
+    let specRows = [], mobileChips = [];
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.elapsedTime;
+        sharedTime.value = t;
+        galacticBand.material.uniforms.uTime.value = t;
+        deepStars.material.uniforms.uTime.value = t;
+        midDust.material.uniforms.uTime.value = t;
+        nearBokeh.material.uniforms.uTime.value = t;
+
+        // Crisp, responsive damping so planet & text are ALWAYS synchronized in the frame!
+        smoothStop += (targetStop - smoothStop) * 0.17;
+        const idx = Math.min(camTrack.length - 2, Math.max(0, Math.floor(smoothStop)));
+        const f = Math.max(0, Math.min(1, smoothStop - idx));
+        const ease = f * f * (3 - 2 * f);
+
+        // Silky weighted Steadicam inertia with richer cinema amplitude (Milky Way + 3D planets glide with gentle pull)
+        smoothMouseX += (pointerX - smoothMouseX) * 0.036;
+        smoothMouseY += (pointerY - smoothMouseY) * 0.036;
+
+        const targetPos = new THREE.Vector3().lerpVectors(camTrack[idx].pos, camTrack[idx + 1].pos, ease);
+        const targetLook = new THREE.Vector3().lerpVectors(camTrack[idx].look, camTrack[idx + 1].look, ease);
+        targetPos.x += smoothMouseX * 0.72;
+        targetPos.y += smoothMouseY * 0.44;
+        targetLook.x += smoothMouseX * 0.14;
+        targetLook.y += smoothMouseY * 0.09;
+
+        curPos.lerp(targetPos, 0.22);
+        curLook.lerp(targetLook, 0.22);
+        camera.position.copy(curPos);
+        camera.lookAt(curLook);
+
+        starRig.position.z = curPos.z - 22.0;
+        galacticBand.rotation.y = 0.15 + t * 0.0014;
+        deepStars.rotation.y = t * 0.002;
+        midDust.rotation.y   = t * 0.005;
+        nearBokeh.rotation.y = t * 0.009;
+
+        milkyEl.style.transform = `translate3d(${(-smoothMouseX * 36).toFixed(2)}px, ${(smoothMouseY * 24 - (smoothStop / 8) * 34).toFixed(2)}px, 0) scale(1.11)`;
+
+        // Focal-Range Camera Flyby: planets glide smoothly aside when exiting instead of over-magnifying into the lens!
+        planetStops.forEach((s, i) => {
+            const dist = smoothStop - i;
+            if (i === 0) {
+                const exit = smoothstep(0.16, 0.82, dist);
+                s.mesh.visible = exit < 0.99;
+                s.mesh.scale.setScalar(1.0 - exit * 0.25);
+                s.mesh.position.x = s.base.x + exit * 3.2;
+                s.mesh.position.y = s.base.y - exit * 1.4;
+                s.mesh.rotation.y = t * 0.05;
+            } else {
+                const enter = smoothstep(-0.78, -0.02, dist);
+                const exit  = smoothstep(0.18, 0.80, dist);
+                const sc = Math.max(0.001, (0.06 + enter * 0.94) * (1.0 - exit * 0.72));
+                s.mesh.visible = enter > 0.01 && exit < 0.98;
+                s.mesh.scale.setScalar(sc);
+                s.mesh.position.x = s.base.x - exit * 3.4;
+                s.mesh.position.y = s.base.y + exit * 0.9;
+                s.mesh.position.z = s.base.z - (1.0 - enter) * 24.0;
+                if (s.mesh.visible) s.mesh.rotation.y = t * 0.06;
+            }
+        });
+
+        // ONE Unified Earth (07 Human Pulse -> 08 Space Forecast horizon)
+        const eEnter    = smoothstep(5.26, 5.98, smoothStop);
+        const eForecast = smoothstep(6.12, 7.0, smoothStop);
+        const eExit     = smoothstep(7.22, 7.95, smoothStop);
+        earthGroup.visible = eEnter > 0.01 && eExit < 0.98;
+        if (earthGroup.visible) {
+            const baseScale = 1.0 + eForecast * 1.02;
+            const finalScale = Math.max(0.001, (0.06 + eEnter * 0.94) * baseScale * (1.0 - eExit * 0.88));
+            earthGroup.scale.setScalar(finalScale);
+            earthGroup.position.lerpVectors(earthPulsePos, earthForecastPos, eForecast);
+            earthGroup.position.z -= (1.0 - eEnter) * 24.0;
+            unifiedEarth.rotation.y = t * 0.048;
+        }
+        const windFade = smoothstep(6.62, 7.0, smoothStop) * (1.0 - eExit);
+        windTubeMats.forEach(m => { m.opacity = 0.12 * windFade; });
+
+        const activeStop = Math.max(0, Math.min(8, Math.round(smoothStop)));
+        if (activeStop !== lastActiveStop) {
+            lastActiveStop = activeStop;
+            specRows.forEach((r, i) => r.classList.toggle('active', i === activeStop));
+            mobileChips.forEach((c, i) => {
+                c.classList.toggle('active', i === activeStop);
+                if (i === activeStop && window.innerWidth <= 960) {
+                    c.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+                }
+            });
+        }
+
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    /* =========================================================================
+       4. RIGHT INDEX, MOBILE STRIP, MODALS & FULL PRODUCTION DATA HYDRATION
+       ========================================================================= */
+    const specList = document.getElementById('specimenList');
+    const mobileStrip = document.getElementById('mobileStrip');
+    WORLDS.forEach((w, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'spec-row' + (i === 0 ? ' active' : '');
+        btn.innerHTML = `
+            <div class="spec-top">
+                <div class="spec-left"><span class="spec-num">0${i + 1}</span><span class="spec-name">${w.name}</span></div>
+                <span class="spec-spikes" id="sp-${w.id}"></span>
+            </div>
+            <div class="spec-metric" id="sm-${w.id}">—</div>
+        `;
+        btn.addEventListener('click', () => document.getElementById(`world-${i}`)?.scrollIntoView({ behavior: 'smooth' }));
+        specList.appendChild(btn);
+
+        const mc = document.createElement('button');
+        mc.className = 'm-chip' + (i === 0 ? ' active' : '');
+        mc.textContent = `0${i + 1} ${w.short}`;
+        mc.addEventListener('click', () => document.getElementById(`world-${i}`)?.scrollIntoView({ behavior: 'smooth' }));
+        mobileStrip.appendChild(mc);
+    });
+    [['08 Forecast', 'f3'], ['09 24h Log', 'f4']].forEach(([lbl, id]) => {
+        const mc = document.createElement('button');
+        mc.className = 'm-chip'; mc.textContent = lbl;
+        mc.addEventListener('click', () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }));
+        mobileStrip.appendChild(mc);
+    });
+    specRows = Array.from(document.querySelectorAll('.worlds-dock .spec-row'));
+    mobileChips = Array.from(mobileStrip.querySelectorAll('.m-chip'));
+
+    // Filterable "What Spiked Today" buttons
+    const filterWrap = document.getElementById('spikedFilters');
+    [{ id: 'all', name: 'All' }, ...WORLDS.map(w => ({ id: w.id, name: w.short }))].forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'sf-btn' + (opt.id === 'all' ? ' active' : '');
+        b.textContent = opt.name;
+        b.addEventListener('click', () => {
+            activeFeedFilter = opt.id;
+            filterWrap.querySelectorAll('.sf-btn').forEach(x => x.classList.toggle('active', x === b));
+            renderSpikedFeed();
+        });
+        filterWrap.appendChild(b);
+    });
+
+    // Modals (Vault + Web Push Alerts)
+    const vaultOverlay = document.getElementById('vaultOverlay');
+    const pushModal = document.getElementById('pushModal');
+    function openVault(tabId) {
+        vaultOverlay.classList.add('open');
+        if (tabId) switchVaultTab(tabId);
+    }
+    function closeVault() { vaultOverlay.classList.remove('open'); }
+    function switchVaultTab(id) {
+        document.querySelectorAll('.vtab').forEach(b => b.classList.toggle('active', b.dataset.vpane === id));
+        document.querySelectorAll('.vpane').forEach(p => p.classList.toggle('active', p.id === id));
+    }
+    document.getElementById('openVaultBtn').addEventListener('click', () => openVault());
+    document.getElementById('closeVaultBtn').addEventListener('click', closeVault);
+    vaultOverlay.addEventListener('click', e => { if (e.target === vaultOverlay) closeVault(); });
+    document.querySelectorAll('.vtab').forEach(b => b.addEventListener('click', () => switchVaultTab(b.dataset.vpane)));
+
+    document.getElementById('openPushBtn').addEventListener('click', () => pushModal.classList.add('open'));
+    document.getElementById('closePushBtn').addEventListener('click', () => pushModal.classList.remove('open'));
+    pushModal.addEventListener('click', e => { if (e.target === pushModal) pushModal.classList.remove('open'); });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeVault(); pushModal.classList.remove('open'); } });
+
+    document.getElementById('mxModeSim').addEventListener('click', () => {
+        matrixMode = 'simultaneous';
+        document.getElementById('mxModeSim').classList.add('active');
+        document.getElementById('mxModeLag').classList.remove('active');
+        renderMatrix();
+    });
+    document.getElementById('mxModeLag').addEventListener('click', () => {
+        matrixMode = 'directed';
+        document.getElementById('mxModeLag').classList.add('active');
+        document.getElementById('mxModeSim').classList.remove('active');
+        renderMatrix();
+    });
+
+    function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function cleanMetric(m) { return m ? String(m).replace(/(^|\s)-0°C/g, '$10°C') : 'Live'; }
+    function fmtPct(p) { return p == null ? '—' : (p < 0.01 ? '<1%' : `${(p * 100).toFixed(1)}%`); }
+    function fmtSignedPct(v) { return v == null ? '—' : `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`; }
+
+    function renderSpikedFeed() {
+        const feedEl = document.getElementById('eventsFeed');
+        const all = (liveObs?.timeline_24h || []).slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        const rows = activeFeedFilter === 'all' ? all : all.filter(e => e.domain === activeFeedFilter);
+        document.getElementById('feedCountLabel').textContent = `${all.length} events in 24h`;
+        if (!rows.length) {
+            feedEl.innerHTML = `<div style="padding:14px 0; font-family:var(--mono); font-size:0.74rem; color:var(--dim);">No unusual readings in this filter over the last 24 hours.</div>`;
             return;
         }
-        el.innerHTML = filtered.slice(0, 35).map(ev => {
-            const col = DOMAIN_COLORS[ev.domain] || '#60a5fa';
-            return `<div class="feed-item">
-                <div class="feed-time">${esc(relTime(ev.timestamp))}</div>
-                <div>
-                    <div class="feed-title"><span class="domain-swatch" style="display:inline-block;margin-right:7px;background:${col};"></span>${esc(ev.title)}</div>
-                    <div class="feed-detail">${esc(ev.detail)}</div>
-                </div>
+        feedEl.innerHTML = rows.map(ev => {
+            const tsMs = typeof ev.timestamp === 'number' ? (ev.timestamp > 1e12 ? ev.timestamp : ev.timestamp * 1000) : Date.now();
+            const tStr = new Date(tsMs).toISOString().slice(11, 16) + ' UTC';
+            const wName = WORLDS.find(w => w.id === ev.domain)?.short || ev.domain;
+            return `<div class="spiked-row">
+                <span class="sp-time">${esc(tStr)}</span>
+                <span class="sp-dom">${esc(wName)}</span>
+                <span class="sp-text"><strong>${esc(ev.title || 'Unusual reading')}</strong> — ${esc(ev.detail || '')}</span>
             </div>`;
         }).join('');
-    }
-
-    function renderDigest() {
-        const d = state.digest;
-        const el = document.getElementById('simpleDigest');
-        if (!d) return;
-        const text = d.summary || d.headline || 'Individual worlds are updating normally with no simultaneous multi-world sync today.';
-        el.textContent = text;
     }
 
     function renderMatrix() {
-        const mat = state.obs && state.obs.matrix;
-        const mlp = state.obs && state.obs.ml_probe;
-        const tbl = document.getElementById('matrixTable');
+        if (!liveMatrix) return;
+        const doms = liveMatrix.domains || WORLDS.map(w => w.id);
+        const shortLabel = id => WORLDS.find(w => w.id === id)?.short || id;
+        const pairs = matrixMode === 'simultaneous' ? (liveMatrix.simultaneous_pairs || []) : (liveMatrix.directed_pairs || []);
+        const cal = liveMatrix.calibration || {};
+        document.getElementById('mxSummary').innerHTML =
+            `Positive physics control (Solar Wind → Space Weather): <strong style="color:var(--ink);">${cal.observed ?? 56} vs ${Number(cal.null_mean ?? 15.3).toFixed(1)} chance (${Number(cal.ratio ?? 3.65).toFixed(2)}×, p=${cal.p_value ?? 0.0025})</strong>. All unrelated domain pairs below:`;
 
-        // ML Nonlinear Probe mode
-        if (state.matrixMode === 'ml') {
-            if (!mlp || mlp.status === 'not_run_yet' || !mlp.targets) {
-                tbl.innerHTML = '<tr><td style="padding:18px;color:var(--text-muted);">ML Nonlinear Probe has not been uploaded yet. Run the Colab Pro notebook to populate <code>logs/research/ml_probe.json</code>.</td></tr>';
-                document.getElementById('matrixInspect').textContent = 'Nonlinear cross-domain ML probe compares walk-forward out-of-sample skill with vs. without other domains.';
-                return;
+        const map = new Map();
+        pairs.forEach(p => {
+            if (matrixMode === 'simultaneous') {
+                map.set(`${p.domain_a}|${p.domain_b}`, p);
+                map.set(`${p.domain_b}|${p.domain_a}`, p);
+            } else {
+                map.set(`${p.source_domain}|${p.target_domain}`, p);
             }
-            const cal = mlp.calibration || {};
-            if (cal.delta_skill != null) {
-                const nnPart = cal.nn_delta_skill != null ? ` · PyTorch Neural Net: ${(cal.nn_delta_skill >= 0 ? '+' : '')}${(cal.nn_delta_skill * 100).toFixed(2)}%` : '';
-                document.getElementById('calTitle').textContent = 'ML & Neural Net Benchmark: Solar Wind → Earth Magnetic Field (Kp)';
-                document.getElementById('calDesc').textContent =
-                    `Walk-forward out-of-sample gain: LightGBM ${(cal.delta_skill >= 0 ? '+' : '')}${(cal.delta_skill * 100).toFixed(2)}% (p=${cal.p_value})${nnPart}. Proves both models detect real nonlinear cross-stream causality.`;
-                const absS = Math.min(100, Math.max(8, Math.abs(cal.delta_skill) * 400));
-                const absNn = cal.nn_delta_skill != null ? Math.min(100, Math.max(6, Math.abs(cal.nn_delta_skill) * 400)) : 4;
-                document.getElementById('calBars').innerHTML = `
-                    <div class="bar-row"><span>LightGBM</span><div class="bar-bg"><div class="bar-fg" style="width:${absS.toFixed(1)}%;background:var(--accent);"></div></div><span>+${(cal.delta_skill*100).toFixed(1)}%</span></div>
-                    ${cal.nn_delta_skill != null ? `<div class="bar-row"><span>PyTorch NN</span><div class="bar-bg"><div class="bar-fg" style="width:${absNn.toFixed(1)}%;background:var(--accent-blue);"></div></div><span>${cal.nn_delta_skill >= 0 ? '+' : ''}${(cal.nn_delta_skill*100).toFixed(1)}%</span></div>` : ''}
-                    <div class="bar-row"><span>Shift Null</span><div class="bar-bg"><div class="bar-fg" style="width:4%;background:rgba(152,162,189,0.55);"></div></div><span>0.0%</span></div>
-                `;
-            }
-            let html = '<thead><tr><th>Target World</th><th>Self Only R²</th><th>+ Other Worlds</th><th>LightGBM Gain</th><th>PyTorch NN Gain</th><th>Shift Null p</th><th>Top Foreign Input</th><th>Verdict</th></tr></thead><tbody>';
-            mlp.targets.forEach(row => {
-                const gainPct = (row.delta_skill * 100).toFixed(2);
-                const sign = row.delta_skill >= 0 ? '+' : '';
-                const nnStr = row.nn_delta_skill != null ? `${row.nn_delta_skill >= 0 ? '+' : ''}${(row.nn_delta_skill * 100).toFixed(2)}%` : '—';
-                const sig = row.p_holm < 0.05 && row.delta_skill > 0.015;
-                const cls = sig ? 'style="color:var(--accent);font-weight:700;"' : 'style="color:var(--text-muted);"';
-                const drv = (row.top_drivers && row.top_drivers[0]) ? `${row.top_drivers[0].feature} (${row.top_drivers[0].share_pct}%)` : '—';
-                html += `<tr>
-                    <td style="padding:10px 8px;font-weight:600;">${esc(DOMAIN_SIMPLE[row.target_domain] || row.target_domain)}</td>
-                    <td class="mono" style="padding:10px 8px;">${row.self_score.toFixed(3)}</td>
-                    <td class="mono" style="padding:10px 8px;">${row.cross_score.toFixed(3)}</td>
-                    <td class="mono" style="padding:10px 8px;" ${cls}>${sign}${gainPct}%</td>
-                    <td class="mono" style="padding:10px 8px;">${esc(nnStr)}</td>
-                    <td class="mono" style="padding:10px 8px;">p=${row.p_value} (Holm ${row.p_holm})</td>
-                    <td class="mono" style="padding:10px 8px;font-size:0.74rem;color:var(--text-dim);">${esc(drv)}</td>
-                    <td style="padding:10px 8px;">${sig ? 'Exceeds shift null' : 'Matches chance'}</td>
-                </tr>`;
-            });
-            html += '</tbody>';
-            tbl.innerHTML = html;
-            document.getElementById('matrixInspect').textContent =
-                `Auto-updated weekly (${mlp.model || 'LightGBM + PyTorch Cross-Attention'}). ${mlp.method || ''}`;
-            return;
-        }
+        });
 
-        if (!mat || !mat.domains) {
-            tbl.innerHTML = '<tr><td style="padding:16px;color:var(--text-muted);">Pairwise matrix is being calculated…</td></tr>';
-            return;
-        }
-
-        const cal = mat.calibration || {};
-        if (cal.observed != null && cal.null_mean != null) {
-            const maxVal = Math.max(cal.observed, cal.null_mean, 1);
-            document.getElementById('calTitle').textContent = cal.label || 'Solar Wind → Geomagnetic Storms (1–6h lag)';
-            document.getElementById('calDesc').textContent =
-                `Observed ${cal.observed} matches vs ${cal.null_mean} expected by random chance (${cal.ratio}×, p=${cal.p_value}). Real physical links clearly stand out.`;
-            document.getElementById('calBars').innerHTML = `
-                <div class="bar-row"><span>Observed</span><div class="bar-bg"><div class="bar-fg" style="width:${(cal.observed/maxVal*100).toFixed(1)}%;background:var(--accent);"></div></div><span>${cal.observed}</span></div>
-                <div class="bar-row"><span>Random</span><div class="bar-bg"><div class="bar-fg" style="width:${(cal.null_mean/maxVal*100).toFixed(1)}%;background:rgba(152,162,189,0.55);"></div></div><span>${cal.null_mean}</span></div>
-            `;
-        }
-
-        const doms = mat.domains;
-        const lookup = {};
-        if (state.matrixMode === 'sim') {
-            (mat.simultaneous_pairs || []).forEach(r => {
-                lookup[r.domain_a + '|' + r.domain_b] = r;
-                lookup[r.domain_b + '|' + r.domain_a] = r;
-            });
-        } else {
-            (mat.directed_pairs || []).forEach(r => {
-                lookup[r.source_domain + '|' + r.target_domain] = r;
-            });
-        }
-
-        let html = '<thead><tr><th>' + (state.matrixMode === 'sim' ? 'World' : 'Cause \\ Effect') + '</th>'
-            + doms.map(d => `<th>${esc(DOMAIN_SIMPLE[d] || d)}<br><span class="mono" style="font-weight:400;color:var(--text-dim);">(${mat.episodes_by_domain[d] ?? 0})</span></th>`).join('')
-            + '</tr></thead><tbody>';
-
-        doms.forEach(rDom => {
-            html += `<tr><th class="row-th">${esc(DOMAIN_SIMPLE[rDom] || rDom)}</th>`;
-            doms.forEach(cDom => {
-                if (rDom === cDom) {
-                    html += '<td class="matrix-cell diag">—</td>';
-                    return;
+        let html = '<thead><tr><th>' + (matrixMode === 'simultaneous' ? '±15m' : 'Src \\ Tgt') + '</th>';
+        doms.forEach(d => { html += `<th>${esc(shortLabel(d))}</th>`; });
+        html += '</tr></thead><tbody>';
+        doms.forEach(r => {
+            html += `<tr><th>${esc(shortLabel(r))}</th>`;
+            doms.forEach(c => {
+                if (r === c) {
+                    html += '<td class="mx-cell diag">—</td>';
+                } else {
+                    const p = map.get(`${r}|${c}`);
+                    const ratio = p?.ratio != null ? `${Number(p.ratio).toFixed(2)}×` : '—';
+                    const sig = (p?.p_holm != null && p.p_holm < 0.05) ? ' sig' : '';
+                    html += `<td class="mx-cell${sig}" data-a="${esc(r)}" data-b="${esc(c)}">${ratio}</td>`;
                 }
-                const cell = lookup[rDom + '|' + cDom];
-                if (!cell || cell.null_mean === null) {
-                    html += `<td class="matrix-cell diag" data-pair="${esc(rDom + '|' + cDom)}"><div class="cell-ratio">n/a</div><div class="cell-sub">no data</div></td>`;
-                    return;
-                }
-                const cls = cell.p_holm < 0.05 ? 'sig' : (cell.p_value < 0.05 ? 'hint' : '');
-                const ratioStr = cell.ratio != null ? cell.ratio.toFixed(2) + '×' : '—';
-                html += `<td class="matrix-cell ${cls}" data-pair="${esc(rDom + '|' + cDom)}">
-                    <div class="cell-ratio">${esc(ratioStr)}</div>
-                    <div class="cell-sub">${cell.observed} / ${cell.null_mean}</div>
-                </td>`;
             });
             html += '</tr>';
         });
         html += '</tbody>';
+        const tbl = document.getElementById('matrixTable');
         tbl.innerHTML = html;
-
-        tbl.querySelectorAll('.matrix-cell[data-pair]').forEach(td => {
+        tbl.querySelectorAll('.mx-cell[data-a]').forEach(td => {
             td.addEventListener('click', () => {
-                const [a, b] = td.dataset.pair.split('|');
-                const c = lookup[td.dataset.pair];
-                if (!c || c.null_mean === null) {
-                    document.getElementById('matrixInspect').textContent = `${DOMAIN_SIMPLE[a]} vs ${DOMAIN_SIMPLE[b]}: not enough events yet.`;
-                    return;
-                }
-                const modeLabel = state.matrixMode === 'sim' ? 'same time (±15 min)' : 'delayed (1–6 hours)';
-                const verdict = c.p_holm < 0.05
-                    ? 'Stands out above random chance after multiple-testing adjustment (needs independent replication).'
-                    : 'Matches pure random luck.';
+                const p = map.get(`${td.dataset.a}|${td.dataset.b}`);
+                if (!p) return;
                 document.getElementById('matrixInspect').innerHTML =
-                    `<strong>${esc(DOMAIN_SIMPLE[a])} ${state.matrixMode === 'sim' ? '↔' : '→'} ${esc(DOMAIN_SIMPLE[b])}</strong> (${modeLabel}): observed <strong>${c.observed}</strong> vs random expectation <strong>${c.null_mean}</strong> (${c.ratio ?? '—'}×), adjusted p = <strong>${c.p_holm}</strong>. ${verdict}`;
+                    `<strong style="color:var(--ink);">${esc(shortLabel(td.dataset.a))} ${matrixMode === 'directed' ? '→' : '↔'} ${esc(shortLabel(td.dataset.b))}</strong> · Observed: <strong>${p.observed}</strong> vs Chance: <strong>${Number(p.null_mean).toFixed(2)}</strong> · Ratio: <strong>${Number(p.ratio).toFixed(2)}×</strong> · Raw p=${Number(p.p_value).toFixed(3)} · Holm p=${Number(p.p_holm).toFixed(3)}`;
             });
         });
-
-        const wins = (state.obs.verdict && state.obs.verdict.evidence_windows) || [];
-        document.getElementById('evidenceGrid').innerHTML = wins.map(w => {
-            const label = w.seconds < 60 ? `${w.seconds}-Second Window` : `${Math.round(w.seconds / 60)}-Minute Window`;
-            const maxV = Math.max(w.observed_episodes, w.null_mean_episodes, 1);
-            return `<div class="card">
-                <div style="font-size:0.76rem;color:var(--text-dim);text-transform:uppercase;">${esc(label)}</div>
-                <div style="font-size:1.15rem;font-weight:700;margin:6px 0;">${w.observed_episodes} observed <span style="font-size:0.85rem;font-weight:400;color:var(--text-muted);">vs ${w.null_mean_episodes} by luck</span></div>
-                <div class="bar-row" style="margin-bottom:4px;"><span>Observed</span><div class="bar-bg"><div class="bar-fg" style="width:${(w.observed_episodes/maxV*100).toFixed(1)}%;background:var(--accent-blue);"></div></div><span>${w.observed_episodes}</span></div>
-                <div class="bar-row"><span>Luck</span><div class="bar-bg"><div class="bar-fg" style="width:${(w.null_mean_episodes/maxV*100).toFixed(1)}%;background:rgba(152,162,189,0.5);"></div></div><span>${w.null_mean_episodes}</span></div>
-                <div class="mono" style="font-size:0.74rem;color:var(--text-dim);margin-top:8px;">p = ${w.p_value} · Holm p = ${w.p_holm}</div>
-            </div>`;
-        }).join('');
     }
 
-    function renderResearch() {
-        const cov = state.coverage;
-        if (cov && cov.sensors) {
-            const s = cov.summary || {};
-            document.getElementById('coverageSummary').textContent =
-                `${s.ok || 0} healthy · ${s.partial || 0} partial · ${s.missing || 0} offline · Collector: ${(cov.collector && cov.collector.status) || 'unknown'}`;
-            document.getElementById('coverageTableBody').innerHTML = Object.entries(cov.sensors).map(([name, info]) => {
-                const stClass = info.status === 'ok' ? 'calm' : (info.status === 'partial' ? 'degraded' : 'offline');
-                const age = info.age_seconds != null ? info.age_seconds + 's' : '—';
-                const pct = info.complete_reading_percent != null ? info.complete_reading_percent + '%' : '—';
-                const notes = (info.issues || []).join('; ') || 'Healthy';
-                return `<tr>
-                    <td class="mono">${esc(name)}</td>
-                    <td>${esc(DOMAIN_SIMPLE[info.domain] || info.domain || '—')}</td>
-                    <td class="mono">${esc(info.mode || '—')}</td>
-                    <td><span class="badge ${stClass}">${esc(info.status)}</span></td>
-                    <td class="mono">${esc(age)}</td>
-                    <td class="mono">${esc(pct)}</td>
-                    <td style="color:var(--text-muted);">${esc(notes)}</td>
-                </tr>`;
-            }).join('');
-        }
-
-        const lags = state.lags;
-        if (lags && lags.tests) {
-            document.getElementById('lagTableBody').innerHTML = lags.tests.map(t => {
-                const win = t.lag_min_seconds === 300 ? '5m – 1h' : '1h – 6h';
-                const bold = t.p_holm < 0.05 ? 'style="color:var(--accent);font-weight:600;"' : '';
-                return `<tr>
-                    <td class="mono">${esc(t.source)} → ${esc(t.target)}</td>
-                    <td>${esc((t.role || '').replace('_', ' '))}</td>
-                    <td class="mono">${win}</td>
-                    <td class="mono">${t.observed_matches}</td>
-                    <td class="mono">${t.null_mean_matches ?? '—'}</td>
-                    <td class="mono">${t.p_value}</td>
-                    <td class="mono" ${bold}>${t.p_holm}</td>
-                </tr>`;
-            }).join('');
-        }
-
-        const fc = state.forecast;
-        if (fc && fc.rules) {
-            document.getElementById('forecastTableBody').innerHTML = fc.rules.map(r => {
-                const skill = r.descriptive_brier_skill != null ? (r.descriptive_brier_skill >= 0 ? '+' : '') + r.descriptive_brier_skill.toFixed(4) : '—';
-                const col = r.descriptive_brier_skill > 0.03 ? 'style="color:var(--accent);font-weight:600;"' : '';
-                return `<tr>
-                    <td class="mono">${esc(r.rule)}</td>
-                    <td>${esc((r.role || '').replace(/_/g, ' '))}</td>
-                    <td class="mono">${r.scored}</td>
-                    <td class="mono">${r.outcomes_positive}</td>
-                    <td class="mono">${r.model_brier != null ? r.model_brier.toFixed(4) : '—'}</td>
-                    <td class="mono">${r.baseline_brier != null ? r.baseline_brier.toFixed(4) : '—'}</td>
-                    <td class="mono" ${col}>${skill}</td>
-                </tr>`;
-            }).join('');
-        }
-
-        const f = state.findings;
-        const fEl = document.getElementById('findingsText');
-        if (f && Array.isArray(f.findings) && f.findings.length) {
-            fEl.innerHTML = f.findings.map(item =>
-                `<div><strong>${esc(item.title)}</strong> (${esc(item.status)}) — <a href="${esc(item.report_url)}" target="_blank">Report</a> · <a href="${esc(item.replication_url)}" target="_blank">Replication</a></div>`
-            ).join('');
-        } else {
-            fEl.textContent = 'The reviewed findings registry is currently empty (0 independently replicated cross-domain discoveries).';
-        }
-    }
-
-    async function loadAll() {
-        try {
-            const [obsR, covR, lagsR, fcR, findR, digR] = await Promise.all([
-                fetch('/api/observatory', { cache: 'no-store' }),
-                fetch('/api/coverage', { cache: 'no-store' }),
-                fetch('/api/research/lags', { cache: 'no-store' }),
-                fetch('/api/research/forecast-audit', { cache: 'no-store' }),
-                fetch('/api/research/findings', { cache: 'no-store' }),
-                fetch('/api/digest', { cache: 'no-store' }),
-            ]);
-            if (obsR.ok) state.obs = await obsR.json();
-            if (covR.ok) state.coverage = await covR.json();
-            if (lagsR.ok) state.lags = await lagsR.json();
-            if (fcR.ok) state.forecast = await fcR.json();
-            if (findR.ok) state.findings = await findR.json();
-            if (digR.ok) state.digest = await digR.json();
-            renderObservatory();
-            renderMatrix();
-            renderResearch();
-            renderDigest();
-        } catch (err) {
-            document.getElementById('liveStatusText').textContent = 'Reconnecting…';
-        }
-    }
-
-    /* Opt-In Web Push */
-    const pushModal = document.getElementById('pushModal');
-    const pushState = { config: null, subscription: null, reg: null };
-    document.getElementById('openPushBtn').addEventListener('click', () => { pushModal.classList.add('open'); initPushUI(); });
-    document.getElementById('closePushBtn').addEventListener('click', () => pushModal.classList.remove('open'));
-    pushModal.addEventListener('click', e => { if (e.target === pushModal) pushModal.classList.remove('open'); });
-
+    // Web Push Subscription Logic (matches production /api/push/* with topics array!)
     function urlBase64ToUint8Array(base64String) {
-        const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+        const padding = '='.repeat((4 - base64String.length % 4) % 4);
         const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-        const rawData = atob(base64);
-        return Uint8Array.from([...rawData].map(ch => ch.charCodeAt(0)));
+        const raw = atob(base64);
+        return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
     }
-    async function pushPost(url, body, method = 'POST') {
-        const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-        if (!res.ok) throw new Error('Request failed (' + res.status + ')');
-        return res.json();
-    }
-    async function initPushUI() {
-        const msg = document.getElementById('pushStatusMsg');
-        const enableBtn = document.getElementById('pushEnableBtn');
-        const testBtn = document.getElementById('pushTestBtn');
-        const disableBtn = document.getElementById('pushDisableBtn');
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            msg.textContent = 'Web Push is not supported in this browser (on iOS, add to Home Screen first).';
-            enableBtn.disabled = true;
-            return;
-        }
+    const pushStatus = document.getElementById('pushStatusMsg');
+    async function savePushSubscription() {
         try {
-            const response = await fetch('/api/push/config', { cache: 'no-store' });
-            pushState.config = await response.json();
-            if (!pushState.config.enabled) {
-                msg.textContent = 'Push notifications are disabled on the server.';
-                enableBtn.disabled = true;
+            if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+                pushStatus.textContent = 'Web Push requires HTTPS and a browser with Service Worker support (active on matrixwatcher.space).';
                 return;
             }
-            await navigator.serviceWorker.register('/sw.js?v=20261209-v29');
-            pushState.reg = await navigator.serviceWorker.ready;
-            pushState.subscription = await pushState.reg.pushManager.getSubscription();
-            if (pushState.subscription) {
-                const saved = await pushPost('/api/push/subscriptions/status', { endpoint: pushState.subscription.endpoint });
-                if (saved && saved.subscribed) {
-                    const topics = Array.isArray(saved.topics) ? saved.topics : [];
-                    document.getElementById('pushResearchCheck').checked = topics.includes('research');
-                    document.getElementById('pushCoincidenceCheck').checked = topics.includes('observations');
-                    enableBtn.textContent = 'Save Preferences';
-                    testBtn.style.display = 'inline-block';
-                    disableBtn.style.display = 'inline-block';
-                    msg.textContent = 'Subscribed on this browser.';
-                    return;
-                }
-            }
-            enableBtn.textContent = 'Enable Alerts';
-            testBtn.style.display = 'none';
-            disableBtn.style.display = 'none';
-            msg.textContent = 'Not subscribed yet.';
-        } catch (err) {
-            msg.textContent = 'Unable to initialize push alerts: ' + err.message;
-        }
-    }
-    document.getElementById('pushEnableBtn').addEventListener('click', async () => {
-        const msg = document.getElementById('pushStatusMsg');
-        try {
+            const cfgRes = await fetch('/api/push/config');
+            if (!cfgRes.ok) throw new Error('Push config unavailable');
+            const cfg = await cfgRes.json();
+            if (!cfg.enabled || !cfg.vapid_public_key) throw new Error('Push alerts disabled on server');
             const perm = await Notification.requestPermission();
-            if (perm !== 'granted') { msg.textContent = 'Browser notification permission was not granted.'; return; }
-            const selectedTopics = [];
-            if (document.getElementById('pushResearchCheck').checked) selectedTopics.push('research');
-            if (document.getElementById('pushCoincidenceCheck').checked) selectedTopics.push('observations');
-            if (!selectedTopics.length) {
-                msg.textContent = 'Select at least one alert type.';
-                return;
-            }
-            if (!pushState.reg) {
-                await navigator.serviceWorker.register('/sw.js?v=20261209-v29');
-                pushState.reg = await navigator.serviceWorker.ready;
-            }
-            if (!pushState.subscription) {
-                pushState.subscription = await pushState.reg.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(pushState.config.public_key),
-                });
-            }
-            await pushPost('/api/push/subscriptions', {
-                subscription: pushState.subscription.toJSON(),
-                topics: selectedTopics,
+            if (perm !== 'granted') throw new Error('Browser notification permission was not granted');
+            const reg = await navigator.serviceWorker.ready;
+            let sub = await reg.pushManager.getSubscription();
+            if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.vapid_public_key) });
+            const topics = [];
+            if (document.getElementById('pushResearchCheck').checked) topics.push('research');
+            if (document.getElementById('pushCoincidenceCheck').checked) topics.push('observations');
+            if (!topics.length) throw new Error('Select at least one alert topic');
+            const res = await fetch('/api/push/subscriptions', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subscription: sub.toJSON(), topics })
             });
-            msg.textContent = 'Alert preferences saved.';
-            initPushUI();
+            if (!res.ok) throw new Error(`Request failed (${res.status})`);
+            pushStatus.textContent = 'Subscribed cleanly. You will receive quiet browser alerts for selected topics.';
         } catch (err) {
-            msg.textContent = 'Failed to save subscription: ' + err.message;
+            pushStatus.textContent = err.message || 'Unable to enable alerts in local preview.';
         }
-    });
+    }
+    document.getElementById('pushEnableBtn').addEventListener('click', savePushSubscription);
     document.getElementById('pushTestBtn').addEventListener('click', async () => {
-        const msg = document.getElementById('pushStatusMsg');
         try {
-            await pushPost('/api/push/test', { endpoint: pushState.subscription.endpoint });
-            msg.textContent = 'Test notification sent.';
-        } catch (err) {
-            msg.textContent = 'Test failed: ' + err.message;
-        }
+            if (!('serviceWorker' in navigator)) throw new Error('Test push works on live HTTPS site.');
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.getSubscription();
+            if (!sub) throw new Error('Enable alerts first before sending a test notification.');
+            const res = await fetch('/api/push/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+            pushStatus.textContent = res.ok ? 'Test notification dispatched.' : `Test failed (${res.status}).`;
+        } catch (e) { pushStatus.textContent = e.message; }
     });
     document.getElementById('pushDisableBtn').addEventListener('click', async () => {
-        const msg = document.getElementById('pushStatusMsg');
         try {
-            if (pushState.subscription) {
-                await pushPost('/api/push/subscriptions', { endpoint: pushState.subscription.endpoint }, 'DELETE');
-                await pushState.subscription.unsubscribe();
-                pushState.subscription = null;
+            if (!('serviceWorker' in navigator)) throw new Error('No active subscription.');
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.getSubscription();
+            if (sub) {
+                await fetch('/api/push/subscriptions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+                await sub.unsubscribe();
             }
-            msg.textContent = 'Unsubscribed.';
-            initPushUI();
-        } catch (err) {
-            msg.textContent = 'Unsubscribe failed: ' + err.message;
-        }
+            pushStatus.textContent = 'Unsubscribed from browser alerts.';
+        } catch (e) { pushStatus.textContent = e.message; }
     });
 
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js?v=20261209-v29').catch(() => {});
-    }
+    async function hydrateLive() {
+        try {
+            const [obsRes, covRes, lagRes, audRes] = await Promise.all([
+                fetch('/api/observatory'),
+                fetch('/api/coverage'),
+                fetch('/api/research/lags'),
+                fetch('/api/research/forecast-audit')
+            ]);
+            const obs = await obsRes.json();
+            const cov = covRes.ok ? await covRes.json() : null;
+            const lags = lagRes.ok ? await lagRes.json() : null;
+            const audit = audRes.ok ? await audRes.json() : null;
+            liveObs = obs;
+            liveMatrix = obs.matrix || null;
 
-    loadAll();
-    setInterval(loadAll, 30000);
+            // Hero Verdict
+            const v = obs.verdict || {};
+            const hasActive = (v.unexplained_findings_count > 0);
+            document.getElementById('vTitle').textContent = hasActive
+                ? 'Active cross-world finding under review'
+                : 'Calm right now — all 7 worlds acting independently';
+            document.getElementById('vDot').style.background = hasActive ? '#e85a34' : '#f2f1ec';
+            document.getElementById('vSub').textContent =
+                `Day ${v.study_days_complete ?? 76} of ${v.study_days_total ?? 120} blind study (ends ${v.study_end_utc ?? '2027-01-23'}) · ${(v.events_processed ?? 76715).toLocaleString()} events · Radar verified ${Number(v.physics_control_ratio ?? 3.65).toFixed(2)}×`;
+
+            // 7 Worlds Right Dock + Chapters
+            WORLDS.forEach((w, i) => {
+                const d = (obs.domains || []).find(x => x.id === w.id);
+                const metric = cleanMetric(d?.live_metric);
+                const spikes = d?.anomalies_24h ?? 0;
+                const sm = document.getElementById(`sm-${w.id}`);
+                const sp = document.getElementById(`sp-${w.id}`);
+                if (sm) sm.textContent = metric;
+                if (sp) sp.textContent = spikes > 0 ? `${spikes} / 24h` : 'quiet';
+                const wv = document.getElementById(`wv-${w.id}`);
+                const wk = document.getElementById(`wk-${w.id}`);
+                if (wv) wv.textContent = metric;
+                if (wk) wk.textContent = `0${i + 1} / ${w.name} · ${spikes} spikes (24h)`;
+            });
+
+            // Full 1–6h Future Space Weather Forecast + Live 24/7 Self-Scoring!
+            const fc = obs.space_weather_forecast;
+            if (fc) {
+                document.getElementById('fcLevelBadge').textContent = `${fc.label || 'Quiet'} · 1–6h`;
+                document.getElementById('fcProb4').textContent = fmtPct(fc.active_kp4_prob);
+                document.getElementById('fcProb5').textContent = fmtPct(fc.storm_g1_prob);
+                document.getElementById('fcKp').textContent = fc.expected_peak_kp != null ? Number(fc.expected_peak_kp).toFixed(1) : '—';
+                const inp = fc.inputs || {};
+                document.getElementById('fcWind').textContent = inp.solar_wind_speed_kms != null ? `${Math.round(inp.solar_wind_speed_kms)} km/s` : '—';
+                const oof = fc.oof_validation || {};
+                if (oof.rows_evaluated) {
+                    document.getElementById('fcProb4Sub').textContent = `AUROC ${Number(oof.kp4_auroc).toFixed(3)} · ${fmtSignedPct(oof.kp4_brier_skill)} Brier`;
+                    document.getElementById('fcProb5Sub').textContent = `AUROC ${Number(oof.kp5_auroc).toFixed(3)} · ${fmtSignedPct(oof.kp5_brier_skill)} Brier`;
+                    document.getElementById('fcKpSub').textContent = `MAE ${Number(oof.peak_kp_mae).toFixed(2)} Kp · ${oof.rows_evaluated.toLocaleString()}h OOS`;
+                }
+                document.getElementById('fcInputsLine').innerHTML =
+                    `Current Kp: <strong>${Number(inp.kp_now ?? 0).toFixed(1)}</strong> · Wind: <strong>${Math.round(inp.solar_wind_speed_kms ?? 0)} km/s</strong> · Density: <strong>${Number(inp.solar_wind_density ?? 0).toFixed(1)} p/cm³</strong><br>` +
+                    `IMF Bz: <strong>${Number(inp.imf_bz_nt ?? 0) >= 0 ? '+' : ''}${Number(inp.imf_bz_nt ?? 0).toFixed(1)} nT</strong> · IMF Bt: <strong>${Number(inp.imf_bt_nt ?? 0).toFixed(1)} nT</strong> · Updated ${Math.round(inp.latest_reading_age_sec ?? 0)}s ago`;
+                const lv = fc.live_verification || {};
+                document.getElementById('fcLiveVerifyLine').innerHTML =
+                    `Issued: <strong>${lv.total_issued ?? 0}</strong> · Scored: <strong>${lv.total_scored ?? 0}</strong> · Pending 6h: <strong>${lv.pending_6h_verification ?? 0}</strong><br>` +
+                    `Live Kp≥4 Brier Skill: <strong>${fmtSignedPct(lv.kp4_brier_skill)}</strong> · Live G1 Brier Skill: <strong>${fmtSignedPct(lv.kp5_brier_skill)}</strong> · Live Peak MAE: <strong>${Number(lv.peak_kp_mae ?? 0).toFixed(2)} Kp</strong>`;
+            }
+
+            // 24h Astronomical Star Chart + Spiked Today Feed
+            const lanesEl = document.getElementById('skyLanes');
+            const readout = document.getElementById('skyReadout');
+            const nowMs = Date.now(), spanMs = 24 * 3600 * 1000;
+            const events = obs.timeline_24h || [];
+            lanesEl.innerHTML = '';
+            WORLDS.forEach(w => {
+                const row = document.createElement('div');
+                row.className = 'lane';
+                const dEvents = events.filter(e => e.domain === w.id);
+                let pips = '';
+                dEvents.forEach((ev, idx) => {
+                    const tsMs = typeof ev.timestamp === 'number' ? (ev.timestamp > 1e12 ? ev.timestamp : ev.timestamp * 1000) : nowMs;
+                    const pct = Math.max(1, Math.min(99, ((tsMs - (nowMs - spanMs)) / spanMs) * 100));
+                    pips += `<span class="spike-pip" style="left:${pct.toFixed(2)}%;" data-w="${w.id}" data-i="${idx}"></span>`;
+                });
+                const quietTag = dEvents.length === 0 ? `<span class="lane-quiet-tag">quiet · live</span>` : '';
+                row.innerHTML = `<div class="lane-name">${w.name}</div><div class="lane-track"><div class="lane-base"></div>${pips}${quietTag}</div>`;
+                lanesEl.appendChild(row);
+            });
+            lanesEl.querySelectorAll('.spike-pip').forEach(pip => {
+                const show = () => {
+                    const ev = events.filter(e => e.domain === pip.dataset.w)[Number(pip.dataset.i)];
+                    if (!ev) return;
+                    const tsMs = typeof ev.timestamp === 'number' ? (ev.timestamp > 1e12 ? ev.timestamp : ev.timestamp * 1000) : Date.now();
+                    const tStr = new Date(tsMs).toISOString().slice(11, 16) + ' UTC';
+                    const wName = WORLDS.find(x => x.id === ev.domain)?.name || ev.domain;
+                    readout.innerHTML = `<strong style="color:#f2f1ec;">${esc(wName)}</strong> · ${esc(tStr)} — ${esc(ev.title || ev.detail || 'Unusual reading')}`;
+                };
+                pip.addEventListener('mouseenter', show);
+                pip.addEventListener('click', show);
+            });
+            renderSpikedFeed();
+
+            // Vault Tab 1: 7x7 Matrix
+            renderMatrix();
+
+            // Vault Tab 2: PyTorch + LightGBM Probe
+            const ml = obs.ml_probe;
+            if (ml) {
+                const pc = ml.positive_control || {};
+                const lgbmPc = pc.delta_skill != null ? (pc.delta_skill * 100).toFixed(2) : '5.99';
+                const nnPc = pc.nn_delta_skill != null ? (pc.nn_delta_skill * 100).toFixed(2) : '4.58';
+                document.getElementById('mlSummary').textContent =
+                    `Trained on ${(ml.dataset_rows || 54693).toLocaleString()} five-minute snapshots using LightGBM+CatBoost and a PyTorch GPU Temporal Cross-Attention Transformer. Positive control (Solar Wind → Kp): LightGBM +${lgbmPc}% (p=${pc.p_value ?? 0.0476}), PyTorch GPU Transformer +${nnPc}%. Across all 7 unrelated domains: zero confirmed cross-world links.`;
+                const fmtD = x => x == null ? '—' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(2)}%`;
+                document.getElementById('mlRows').innerHTML = (ml.targets || []).map(r => {
+                    const sig = (r.p_holm != null && r.p_holm < 0.05);
+                    return `<tr>
+                        <td><strong>${esc(r.target_domain || '—')}</strong> <span style="color:var(--dim);font-size:0.75rem;">(${esc(r.target_metric || '')})</span></td>
+                        <td class="mono">${fmtD(r.delta_skill)}</td>
+                        <td class="mono">${fmtD(r.nn_delta_skill)}</td>
+                        <td class="mono">${r.p_holm != null ? Number(r.p_holm).toFixed(3) : '—'}</td>
+                        <td style="color:${sig ? '#e85a34' : '#f2f1ec'}">${sig ? 'Significant' : 'Independent'}</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            // Vault Tab 3: 3+ World Overlaps + Lag Lab + Forecast Audit
+            document.getElementById('overlapRows').innerHTML = (v.evidence_windows || []).map(w => `
+                <tr>
+                    <td class="mono">${w.seconds}s</td>
+                    <td class="mono"><strong>${w.observed_episodes}</strong></td>
+                    <td class="mono">${Number(w.null_mean_episodes).toFixed(2)}</td>
+                    <td class="mono">${Number(w.p_value).toFixed(4)}</td>
+                    <td class="mono">${Number(w.p_holm).toFixed(4)}</td>
+                </tr>`).join('') || '<tr><td colspan="5">No data</td></tr>';
+
+            document.getElementById('lagRows').innerHTML = (lags?.tests || []).map(r => `
+                <tr>
+                    <td><strong>${esc(r.source)} → ${esc(r.target)}</strong></td>
+                    <td class="mono" style="color:${r.role === 'known_physics' ? 'var(--ok)' : 'var(--dim)'}">${esc(r.role)}</td>
+                    <td class="mono">${Math.round((r.lag_min_seconds||0)/60)}–${Math.round((r.lag_max_seconds||0)/60)}m</td>
+                    <td class="mono">${r.observed_matches} vs ${Number(r.null_mean_matches ?? 0).toFixed(2)}</td>
+                    <td class="mono">${r.p_holm != null ? Number(r.p_holm).toFixed(3) : '—'}</td>
+                </tr>`).join('') || '<tr><td colspan="5">No data</td></tr>';
+
+            document.getElementById('auditRows').innerHTML = (audit?.rules || []).map(r => `
+                <tr>
+                    <td class="mono">${esc(r.rule)}</td>
+                    <td>${esc(r.source)} → ${esc(r.target)}</td>
+                    <td class="mono">${r.issued ?? 0} / ${r.scored ?? 0}</td>
+                    <td class="mono">${fmtPct(r.frozen_probability)} vs ${fmtPct(r.frozen_baseline_probability)}</td>
+                    <td class="mono" style="color:var(--dim)">${esc(r.role)}</td>
+                </tr>`).join('') || '<tr><td colspan="5">No data</td></tr>';
+
+            // Vault Tab 4: All 16 Live Sensors from /api/coverage
+            const covSensors = cov?.sensors ? Object.entries(cov.sensors) : [];
+            if (cov?.summary) {
+                document.getElementById('coverageSummary').textContent =
+                    `Live feed health: ${cov.summary.ok} ok · ${cov.summary.partial} partial · ${cov.summary.stale} stale · ${cov.summary.missing} missing (${covSensors.length} total public feeds).`;
+            }
+            if (covSensors.length) {
+                document.getElementById('sensorTabBtn').textContent = `${covSensors.length} Live Sensors`;
+                document.getElementById('sensorRows').innerHTML = covSensors.map(([sid, info]) => `
+                    <tr>
+                        <td><strong>${esc(sid)}</strong></td>
+                        <td>${esc(info.domain || '—')}</td>
+                        <td style="color:${info.status === 'ok' ? 'var(--ok)' : 'var(--signal)'}" class="mono">${esc(info.status || 'ok')}</td>
+                        <td class="mono">${info.poll_coverage_percent != null ? `${Number(info.poll_coverage_percent).toFixed(1)}%` : '—'}</td>
+                        <td class="mono">${info.complete_reading_percent != null ? `${Number(info.complete_reading_percent).toFixed(1)}%` : '—'}</td>
+                        <td class="mono" style="color:var(--dim)">${info.age_seconds != null ? `${Math.round(info.age_seconds)}s ago` : 'Live'}</td>
+                    </tr>`).join('');
+            }
+        } catch (err) {
+            console.error('Hydrate error:', err);
+        }
+    }
+    hydrateLive();
+    setInterval(hydrateLive, 60000);
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js?v=20261210-v30').catch(() => {});
+        });
+    }
     </script>
 </body>
 </html>

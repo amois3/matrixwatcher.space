@@ -1,15 +1,24 @@
-<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#00d4ff"/>
-      <stop offset="100%" style="stop-color:#aa66ff"/>
-    </linearGradient>
+    <mask id="ec">
+      <rect width="64" height="64" fill="white"/>
+      <circle cx="35.8" cy="28.8" r="14.2" fill="black"/>
+    </mask>
+    <mask id="ob">
+      <rect width="64" height="64" fill="white"/>
+      <circle cx="32" cy="32" r="15.8" fill="black"/>
+    </mask>
   </defs>
-  <!-- Eye outline -->
-  <path d="M16 6C8 6 2 16 2 16C2 16 8 26 16 26C24 26 30 16 30 16C30 16 24 6 16 6Z" 
-        stroke="url(#grad)" stroke-width="2" fill="none"/>
-  <!-- Outer circle -->
-  <circle cx="16" cy="16" r="6" stroke="url(#grad)" stroke-width="2" fill="none"/>
-  <!-- Inner circle (pupil) -->
-  <circle cx="16" cy="16" r="3" fill="url(#grad)"/>
+  <rect width="64" height="64" rx="12" fill="#050608"/>
+  <ellipse cx="32" cy="32" rx="27" ry="9.8" transform="rotate(-26 32 32)" fill="none" stroke="#f2f1ec" stroke-opacity="0.34" stroke-width="1.4" mask="url(#ob)"/>
+  <circle cx="32" cy="32" r="15.6" fill="#f2f1ec" mask="url(#ec)"/>
+  <circle cx="32" cy="32" r="15.4" fill="none" stroke="#f2f1ec" stroke-opacity="0.2" stroke-width="0.9"/>
+  <path d="M 7.8 43.8 A 27 9.8 -26 0 0 56.2 20.2" fill="none" stroke="#f2f1ec" stroke-opacity="0.74" stroke-width="1.4"/>
+  <circle cx="10.2" cy="42.5" r="1.45" fill="#f2f1ec"/>
+  <circle cx="17.8" cy="39.4" r="1.15" fill="#f2f1ec"/>
+  <circle cx="26.5" cy="35.3" r="1.05" fill="#f2f1ec" fill-opacity="0.85"/>
+  <circle cx="53.6" cy="21.6" r="1.45" fill="#f2f1ec"/>
+  <circle cx="48.2" cy="14.6" r="1.05" fill="#f2f1ec" fill-opacity="0.55"/>
+  <circle cx="21.0" cy="19.0" r="1.05" fill="#f2f1ec" fill-opacity="0.55"/>
+  <circle cx="44.2" cy="26.2" r="2.9" fill="#e85a34"/>
 </svg>

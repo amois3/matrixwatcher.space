@@ -8,7 +8,7 @@
 //
 // Bump CACHE_NAME and the /sw.js?v=... registration URL whenever the shell or assets
 // change: old caches are deleted on activate and the new URL bypasses CDN copies.
-const CACHE_NAME = 'matrix-watcher-v29';
+const CACHE_NAME = 'matrix-watcher-v30';
 const SHELL = ['/', '/static/manifest.json', '/static/icon-192.png', '/static/icon-512.png', '/static/notification-badge.png'];
 
 self.addEventListener('install', event => {
