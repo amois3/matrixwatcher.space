@@ -101,24 +101,29 @@ def export_month_5m(logs: Path, month: str) -> pd.DataFrame:
         if eths:
             buckets[b]["eth_price_usd"].append(eths[-1])
 
-    # 2. Solar wind, Space weather, Solar activity
+    def add_bounded(ts, key, val, lo, hi):
+        v = _finite(val)
+        if v is not None and lo <= v <= hi:
+            add(ts, key, v)
+
+    # 2. Solar wind, Space weather, Solar activity (filter legacy NOAA -999/-9999 sentinels)
     for rec in iter_month("solar_wind"):
         ts = rec.get("timestamp") or rec.get("observed_at")
-        add(ts, "solar_wind_speed", rec.get("speed"))
-        add(ts, "solar_wind_density", rec.get("density"))
-        add(ts, "solar_wind_bt", rec.get("bt"))
-        add(ts, "solar_wind_bz_gsm", rec.get("bz_gsm"))
+        add_bounded(ts, "solar_wind_speed", rec.get("speed"), 50.0, 3000.0)
+        add_bounded(ts, "solar_wind_density", rec.get("density"), 0.0, 500.0)
+        add_bounded(ts, "solar_wind_bt", rec.get("bt"), 0.0, 200.0)
+        add_bounded(ts, "solar_wind_bz_gsm", rec.get("bz_gsm"), -200.0, 200.0)
 
     for rec in iter_month("space_weather"):
         ts = rec.get("timestamp") or rec.get("observed_at")
         kp = rec.get("kp_index")
         if kp is None and isinstance(rec.get("geomagnetic"), dict):
             kp = rec["geomagnetic"].get("kp_index")
-        add(ts, "kp_index", kp)
+        add_bounded(ts, "kp_index", kp, 0.0, 9.0)
 
     for rec in iter_month("solar_activity"):
         ts = rec.get("timestamp") or rec.get("observed_at")
-        add(ts, "f107_flux", rec.get("f107_flux"))
+        add_bounded(ts, "f107_flux", rec.get("f107_flux"), 50.0, 500.0)
 
     # 3. Geophysics: Earth tides + Earthquakes (from clean anomalies by origin time)
     for rec in iter_month("earth_tides"):
