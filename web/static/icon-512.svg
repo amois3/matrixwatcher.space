@@ -1,14 +1,34 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" fill="#0d0d12"/>
-  <svg x="56" y="136" width="400" height="240" viewBox="0 0 100 60">
-    <defs>
-      <linearGradient id="eyeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" style="stop-color:#00d4ff"/>
-        <stop offset="100%" style="stop-color:#aa66ff"/>
-      </linearGradient>
-    </defs>
-    <path d="M50 5C25 5 5 30 5 30C5 30 25 55 50 55C75 55 95 30 95 30C95 30 75 5 50 5Z" stroke="url(#eyeGradient)" stroke-width="4" fill="none"/>
-    <circle cx="50" cy="30" r="16" stroke="url(#eyeGradient)" stroke-width="4" fill="none"/>
-    <circle cx="50" cy="30" r="6" fill="url(#eyeGradient)"/>
-  </svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <defs>
+    <mask id="ec">
+      <rect width="64" height="64" fill="white"/>
+      <circle cx="35.8" cy="28.8" r="14.2" fill="black"/>
+    </mask>
+    <mask id="ob">
+      <rect width="64" height="64" fill="white"/>
+      <circle cx="32" cy="32" r="15.8" fill="black"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="72" fill="#040507"/>
+  <g transform="translate(3.20,3.20) scale(0.900)">
+    <!-- Exact mathematical back half of rotated orbital ellipse (masked cleanly behind sphere) -->
+    <g transform="rotate(-26 32 32)" mask="url(#ob)">
+      <path d="M 5 32 A 27 9.8 0 0 1 59 32" fill="none" stroke="#f2f1ec" stroke-opacity="0.32" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <!-- Eclipsed planetary crescent -->
+    <circle cx="32" cy="32" r="15.6" fill="#f2f1ec" mask="url(#ec)"/>
+    <circle cx="32" cy="32" r="15.4" fill="none" stroke="#f2f1ec" stroke-opacity="0.22" stroke-width="0.95"/>
+    <!-- Exact mathematical front half of rotated orbital ellipse (seamless endpoints at 5,32 and 59,32!) -->
+    <g transform="rotate(-26 32 32)">
+      <path d="M 5 32 A 27 9.8 0 0 0 59 32" fill="none" stroke="#f2f1ec" stroke-opacity="0.84" stroke-width="1.5" stroke-linecap="round"/>
+      <!-- Precision orbital world nodes sitting directly ON the ellipse -->
+      <circle cx="9.2" cy="37.2" r="1.5" fill="#f2f1ec"/>
+      <circle cx="19.5" cy="40.6" r="1.2" fill="#f2f1ec"/>
+      <circle cx="54.8" cy="37.2" r="1.5" fill="#f2f1ec"/>
+      <circle cx="16.5" cy="23.8" r="1.05" fill="#f2f1ec" fill-opacity="0.55"/>
+      <circle cx="48.5" cy="24.2" r="1.05" fill="#f2f1ec" fill-opacity="0.55"/>
+    </g>
+    <!-- Focal alignment spark at the sunlit eclipse cusp -->
+    <circle cx="44.2" cy="26.2" r="3.0" fill="#e85a34"/>
+  </g>
 </svg>

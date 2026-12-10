@@ -28,7 +28,7 @@
     <meta property="og:url" content="https://matrixwatcher.space/">
     <meta property="og:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta property="og:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
-    <meta property="og:image" content="https://matrixwatcher.space/static/og-image.png">
+    <meta property="og:image" content="https://matrixwatcher.space/static/og-image.png?v=3">
     <meta property="og:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
     <meta property="og:image:type" content="image/png">
     <meta property="og:site_name" content="Matrix Watcher">
@@ -38,15 +38,16 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta name="twitter:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
-    <meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png">
+    <meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png?v=3">
     <meta name="twitter:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
 
     <!-- PWA & Icons -->
     <link rel="manifest" href="/static/manifest.json">
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=3">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png?v=3">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=3">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v=3">
+    <link rel="shortcut icon" href="/static/favicon.ico?v=3">
 
     <!-- Fonts & 3D Engine -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -620,22 +621,20 @@
                         <circle cx="32" cy="32" r="15.8" fill="black"/>
                     </mask>
                 </defs>
-                <!-- Back half of tilted celestial orbit -->
-                <ellipse cx="32" cy="32" rx="27" ry="9.8" transform="rotate(-26 32 32)" fill="none" stroke="rgba(242,241,236,0.34)" stroke-width="1.35" mask="url(#mwOrbitBackMask)"/>
-                <!-- Eclipsed planetary crescent -->
+                <g transform="rotate(-26 32 32)" mask="url(#mwOrbitBackMask)">
+                    <path d="M 5 32 A 27 9.8 0 0 1 59 32" fill="none" stroke="rgba(242,241,236,0.32)" stroke-width="1.5" stroke-linecap="round"/>
+                </g>
                 <circle cx="32" cy="32" r="15.6" fill="#f2f1ec" mask="url(#mwEclipseMask)"/>
-                <!-- Delicate dark rim contour of the dark limb -->
-                <circle cx="32" cy="32" r="15.4" fill="none" stroke="rgba(242,241,236,0.2)" stroke-width="0.9"/>
-                <!-- Front luminous orbital arc sweeping in front of the planet -->
-                <path d="M 7.8 43.8 A 27 9.8 -26 0 0 56.2 20.2" fill="none" stroke="rgba(242,241,236,0.72)" stroke-width="1.35"/>
-                <!-- 7 celestial alignment nodes (6 subtle ivory + 1 surgical vermilion focal point on eclipse cusp) -->
-                <circle cx="10.2" cy="42.5" r="1.4" fill="#f2f1ec"/>
-                <circle cx="17.8" cy="39.4" r="1.15" fill="#f2f1ec"/>
-                <circle cx="26.5" cy="35.3" r="1.05" fill="rgba(242,241,236,0.85)"/>
-                <circle cx="53.6" cy="21.6" r="1.4" fill="#f2f1ec"/>
-                <circle cx="48.2" cy="14.6" r="1.05" fill="rgba(242,241,236,0.55)"/>
-                <circle cx="21.0" cy="19.0" r="1.05" fill="rgba(242,241,236,0.55)"/>
-                <circle cx="44.2" cy="26.2" r="2.8" fill="#e85a34"/>
+                <circle cx="32" cy="32" r="15.4" fill="none" stroke="rgba(242,241,236,0.22)" stroke-width="0.95"/>
+                <g transform="rotate(-26 32 32)">
+                    <path d="M 5 32 A 27 9.8 0 0 0 59 32" fill="none" stroke="rgba(242,241,236,0.84)" stroke-width="1.5" stroke-linecap="round"/>
+                    <circle cx="9.2" cy="37.2" r="1.5" fill="#f2f1ec"/>
+                    <circle cx="19.5" cy="40.6" r="1.2" fill="#f2f1ec"/>
+                    <circle cx="54.8" cy="37.2" r="1.5" fill="#f2f1ec"/>
+                    <circle cx="16.5" cy="23.8" r="1.05" fill="rgba(242,241,236,0.55)"/>
+                    <circle cx="48.5" cy="24.2" r="1.05" fill="rgba(242,241,236,0.55)"/>
+                </g>
+                <circle cx="44.2" cy="26.2" r="3.0" fill="#e85a34"/>
             </svg>
             <span>Matrix Watcher</span>
             <span class="brand-sub">Live Observatory</span>
@@ -1942,7 +1941,7 @@
     setInterval(hydrateLive, 60000);
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js?v=20261210-v30').catch(() => {});
+            navigator.serviceWorker.register('/sw.js?v=20261210-v31').catch(() => {});
         });
     }
     </script>

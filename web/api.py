@@ -1020,6 +1020,12 @@ async def sitemap():
     return FileResponse("web/static/sitemap.xml", media_type="application/xml")
 
 
+@app.get("/favicon.ico")
+async def get_favicon_ico():
+    """Serve multi-size observatory favicon at root /favicon.ico."""
+    return FileResponse("web/static/favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/robots.txt")
 async def robots():
     """Serve robots.txt at root URL."""

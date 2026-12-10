@@ -1,14 +1,14 @@
-<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="630" fill="#0d0d12"/>
-  <svg x="350" y="165" width="500" height="300" viewBox="0 0 100 60">
-    <defs>
-      <linearGradient id="eyeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" style="stop-color:#00d4ff"/>
-        <stop offset="100%" style="stop-color:#aa66ff"/>
-      </linearGradient>
-    </defs>
-    <path d="M50 5C25 5 5 30 5 30C5 30 25 55 50 55C75 55 95 30 95 30C95 30 75 5 50 5Z" stroke="url(#eyeGradient)" stroke-width="4" fill="none"/>
-    <circle cx="50" cy="30" r="16" stroke="url(#eyeGradient)" stroke-width="4" fill="none"/>
-    <circle cx="50" cy="30" r="6" fill="url(#eyeGradient)"/>
-  </svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#040507"/>
+  <g transform="translate(820, 145) scale(5.4)">
+    <ellipse cx="32" cy="32" rx="27" ry="9.8" transform="rotate(-26 32 32)" fill="none" stroke="#f2f1ec" stroke-opacity="0.28" stroke-width="1.2"/>
+    <circle cx="32" cy="32" r="15.6" fill="#f2f1ec"/>
+    <circle cx="35.8" cy="28.8" r="14.2" fill="#040507"/>
+    <circle cx="44.2" cy="26.2" r="2.8" fill="#e85a34"/>
+  </g>
+  <text x="72" y="130" fill="#e85a34" font-family="monospace" font-size="18" letter-spacing="3">MATRIX WATCHER · LIVE OBSERVATORY</text>
+  <text x="72" y="295" fill="#f2f1ec" font-family="sans-serif" font-size="74" font-weight="300">Does the universe</text>
+  <text x="72" y="375" fill="#f2f1ec" font-family="sans-serif" font-size="74" font-weight="300">ever sync up?</text>
+  <text x="72" y="455" fill="#f2f1ec" fill-opacity="0.65" font-family="sans-serif" font-size="24">7 independent worlds · 1–6h space weather AI forecast · open dataset</text>
+  <text x="72" y="555" fill="#f2f1ec" fill-opacity="0.55" font-family="monospace" font-size="18">matrixwatcher.space</text>
 </svg>
