@@ -1786,6 +1786,16 @@ async def broadcast_level(level: dict):
 
 
 # Mount static files
+@app.get("/static/manifest.json")
+async def get_static_manifest():
+    """Serve PWA manifest without stale CDN or browser caching."""
+    return FileResponse(
+        "web/static/manifest.json",
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
+
+
 @app.get("/static/sw.js")
 async def service_worker():
     """Serve the service worker with no-cache headers so PWA updates reach

@@ -8,8 +8,8 @@
 //
 // Bump CACHE_NAME and the /sw.js?v=... registration URL whenever the shell or assets
 // change: old caches are deleted on activate and the new URL bypasses CDN copies.
-const CACHE_NAME = 'matrix-watcher-v31';
-const SHELL = ['/', '/static/manifest.json', '/static/favicon.svg?v=3', '/static/icon-32.png?v=3', '/static/apple-touch-icon.png?v=3', '/static/icon-192.png?v=3', '/static/icon-512.png?v=3', '/static/notification-badge.png'];
+const CACHE_NAME = 'matrix-watcher-v32';
+const SHELL = ['/', '/static/brand/observatory-favicon.svg', '/static/brand/observatory-icon-192.png', '/static/brand/observatory-icon-512.png', '/static/brand/observatory-badge-96.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -34,7 +34,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
   // Live data must NEVER be served from cache — leave it entirely to the network.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.endsWith('/manifest.json')) return;
 
   // App shell / navigations: network-first, so a fresh deploy shows immediately.
   // Fall back to the cached shell only when the network is unavailable.
@@ -76,7 +76,7 @@ self.addEventListener('push', event => {
   const path = typeof message.url === 'string' && message.url.startsWith('/') &&
     !message.url.startsWith('//') ? message.url : '/';
   event.waitUntil(self.registration.showNotification(title, {
-    body, icon: '/static/icon-192.png', badge: '/static/notification-badge.png',
+    body, icon: '/static/brand/observatory-icon-192.png', badge: '/static/brand/observatory-badge-96.png',
     tag: String(message.tag || 'matrix-watcher-update'),
     data: { url: path }
   }));

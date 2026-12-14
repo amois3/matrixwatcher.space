@@ -28,7 +28,7 @@
     <meta property="og:url" content="https://matrixwatcher.space/">
     <meta property="og:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta property="og:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
-    <meta property="og:image" content="https://matrixwatcher.space/static/og-image.png?v=3">
+    <meta property="og:image" content="https://matrixwatcher.space/static/brand/observatory-og-1200x630.png">
     <meta property="og:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
     <meta property="og:image:type" content="image/png">
     <meta property="og:site_name" content="Matrix Watcher">
@@ -38,16 +38,16 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Matrix Watcher — Open Data Anomaly Monitoring &amp; Research">
     <meta name="twitter:description" content="Watch 7 independent parts of reality in real time and test whether unrelated events ever sync up beyond pure luck.">
-    <meta name="twitter:image" content="https://matrixwatcher.space/static/og-image.png?v=3">
+    <meta name="twitter:image" content="https://matrixwatcher.space/static/brand/observatory-og-1200x630.png">
     <meta name="twitter:image:alt" content="Matrix Watcher observatory emblem on a dark space background">
 
     <!-- PWA & Icons -->
-    <link rel="manifest" href="/static/manifest.json">
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=3">
-    <link rel="icon" type="image/png" sizes="32x32" href="/static/icon-32.png?v=3">
-    <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png?v=3">
-    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v=3">
-    <link rel="shortcut icon" href="/static/favicon.ico?v=3">
+    <link rel="manifest" href="/static/manifest.json?v=20261214">
+    <link rel="icon" type="image/svg+xml" href="/static/brand/observatory-favicon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/brand/observatory-icon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/static/brand/observatory-icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/brand/observatory-icon-180.png">
+    <link rel="shortcut icon" href="/static/brand/observatory-favicon.ico">
 
     <!-- Fonts & 3D Engine -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,7 +87,7 @@
                 "@id": "https://matrixwatcher.space/#org",
                 "name": "Matrix Watcher",
                 "url": "https://matrixwatcher.space",
-                "logo": "https://matrixwatcher.space/static/icon-192.png",
+                "logo": "https://matrixwatcher.space/static/brand/observatory-icon-192.png",
                 "description": "An honest cross-domain observatory. We watch, measure rigorously, and report the result truthfully — including when there is no signal.",
                 "foundingDate": "2025",
                 "founder": { "@type": "Person", "name": "Aleksejs Moisejevs" },
@@ -1941,7 +1941,7 @@
     setInterval(hydrateLive, 60000);
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/sw.js?v=20261210-v31').catch(() => {});
+            navigator.serviceWorker.register('/sw.js?v=20261214-v32').catch(() => {});
         });
     }
     </script>
