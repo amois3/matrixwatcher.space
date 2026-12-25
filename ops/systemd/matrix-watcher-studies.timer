@@ -1,0 +1,9 @@
+[Unit]
+Description=Timer: Matrix Watcher known-link checks and one-year study
+
+[Timer]
+OnCalendar=*-*-* 05:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

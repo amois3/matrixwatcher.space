@@ -1,0 +1,9 @@
+[Unit]
+Description=Timer: Matrix Watcher saved copies of the public reports
+
+[Timer]
+OnBootSec=4min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

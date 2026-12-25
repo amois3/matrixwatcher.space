@@ -1,0 +1,13 @@
+[Unit]
+Description=Matrix Watcher saved copies of the public reports
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.monitoring.snapshots
+StandardOutput=journal
+StandardError=journal
+Nice=15
+NoNewPrivileges=true

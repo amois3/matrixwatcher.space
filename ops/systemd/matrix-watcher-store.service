@@ -1,0 +1,14 @@
+[Unit]
+Description=Matrix Watcher hourly Parquet copy of the logs
+OnFailure=matrix-watcher-failure@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.storage.parquet_store
+StandardOutput=journal
+StandardError=journal
+Nice=15
+NoNewPrivileges=true
