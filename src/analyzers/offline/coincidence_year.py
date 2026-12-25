@@ -94,22 +94,25 @@ def study_events(records, rules: dict, start: float, end: float) -> tuple[list[E
         if ts is None:
             excluded["no_observation_time"] += 1
             continue
-        if not start <= ts < end:
-            continue
+        in_period = start <= ts < end
         if domain == "quantum" and (record.get("metadata") or {}).get(
                 "measurement_source") not in VERIFIED_QUANTUM_SOURCES:
-            excluded["unverified_quantum"] += 1
+            excluded["unverified_quantum"] += in_period
             continue
         if is_wikipedia_zero_dropout(record):
-            excluded["wikipedia_dropout"] += 1
+            excluded["wikipedia_dropout"] += in_period
             continue
         if record["sensor_source"] == "earthquake":
+            # USGS reports a quake about 20 minutes later. Its own time counts,
+            # or nine of ten would be placed wrongly or lost.
             origin = daylog.timestamp_of(record, "source_event_at")
             if origin is None or not 0 <= ts - origin <= rules["max_earthquake_delay_seconds"]:
-                excluded["late_earthquake"] += 1
+                excluded["late_earthquake"] += in_period
                 continue
-        events.append((ts, domain))
-    return sorted(events), dict(excluded)
+            ts = origin
+        if start <= ts < end:
+            events.append((ts, domain))
+    return sorted(events), {reason: count for reason, count in excluded.items() if count}
 
 
 def _group(domain: str, day: date) -> tuple:
@@ -175,7 +178,8 @@ def build_report(protocol: dict, logs: Path, config: dict, root: Path, now: floa
                   changed_since_freeze=deviations(protocol, root))
     if now < start:
         return {**report, "status": "frozen_waiting_for_start"}
-    if now < end + 3600:
+    # Late earthquake reports still belong to the last day.
+    if now < end + protocol["rules"]["max_earthquake_delay_seconds"] + 3600:
         return {**report, "status": "collecting_no_interim_test",
                 "complete_days": int((now - start) // daylog.DAY_SECONDS)}
     if final_path.exists():

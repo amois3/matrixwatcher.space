@@ -70,7 +70,11 @@ At the endpoint, a domain-day is eligible only when every included stream in tha
 - **Columnar store** (`src/storage/parquet_store.py`). An hourly job copies the JSONL logs to `store/<stream>/<day>.parquet`. JSONL stays the primary record. A run writes at most ten changed days per stream, so the first runs fill in the past gradually. `parquet_store.history()` returns the mean, minimum and maximum of one column.
 - **Snapshots** (`src/monitoring/snapshots.py`). Once a minute the public reports are saved and served from `/snapshots/<name>.json`, with `/snapshots/index.json` listing their age. New pages should read these files rather than the API. Cloudflare keeps JSON only when a Cache Rule makes `/snapshots/*` eligible for cache.
 
-The timers are `matrix-watcher-benchmark`, `matrix-watcher-studies`, `matrix-watcher-store` and `matrix-watcher-snapshots` in [`ops/systemd/`](ops/systemd/).
+- **Open predictions** (`src/analyzers/offline/open_predictions.py`, [report](https://matrixwatcher.space/api/research/predictions)). Magnetic storms, aftershocks of M6+ earthquakes and large Bitcoin moves are predicted before they happen and scored afterwards, misses included, next to a plain rule. Each prediction holds the hash of the previous one, so a later change is noticed. Rules and coefficients are [fixed](research/protocols/open-predictions-v1.json). Bitcoin's direction is not predicted: a test on past data gave chance level.
+- **Suspects**, in the same report. Two links that looked odd in the summer 2026 data get a public case from 24 January 2027. After 300 scored predictions a case is either cleared or marked for replication. A suspect is not evidence.
+- **Strange moments** (`moments.py`, [report](https://matrixwatcher.space/api/research/moments)). Unusual events of three or more domains close in time, each with how often such a moment usually happens. They are observations, not evidence.
+
+The timers are `matrix-watcher-benchmark`, `matrix-watcher-predictions`, `matrix-watcher-studies`, `matrix-watcher-store` and `matrix-watcher-snapshots` in [`ops/systemd/`](ops/systemd/).
 
 ## What to expect
 

@@ -5,7 +5,9 @@ Computes an exploratory 7x7 matrix across independent observation domains:
   - directed 1h-6h lag matches
 
 Uses whole-day circular shifts restricted to each month's observed day span,
-with Holm adjustment over each test family. Includes the known physical link
+with Holm adjustment over each test family. The correction for 42 pairs multiplies the
+smallest p-value by 42, so with n shifts nothing below 42 / (n + 1) can be
+reported: 400 shifts could never show a link, 5,000 can. Includes the known physical link
 (solar_wind -> space_weather, 1h-6h) as a calibration benchmark.
 """
 
@@ -85,12 +87,18 @@ def analyze_matrix(
     month_bounds = _observed_month_bounds(episodes)
     rng = random.Random(seed)
 
-    # Pre-shift each domain once per iteration for consistent null distribution
-    null_by_domain = {
-        dom: [shifted_days(episodes[dom], rng, month_bounds) for _ in range(iterations)]
-        if episodes[dom] else []
-        for dom in DOMAINS
-    }
+    lo, hi = LAG_WINDOW
+    unordered = [(d1, d2) for i, d1 in enumerate(DOMAINS) for d2 in DOMAINS[i + 1:]]
+    ordered = [(d1, d2) for d1 in DOMAINS for d2 in DOMAINS if d1 != d2]
+    # Counts only: keeping thousands of shifted event lists would need much memory.
+    null_together: dict[tuple[str, str], list[int]] = defaultdict(list)
+    null_directed: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for _ in range(iterations):
+        shifted = {dom: shifted_days(episodes[dom], rng, month_bounds) for dom in DOMAINS}
+        for d1, d2 in unordered:
+            null_together[d1, d2].append(_count_simultaneous(episodes[d1], shifted[d2], SIMULTANEOUS_WINDOW))
+        for d1, d2 in ordered:
+            null_directed[d1, d2].append(match_count(episodes[d1], shifted[d2], lo, hi))
 
     simultaneous_pairs = []
     for i, d1 in enumerate(DOMAINS):
@@ -105,7 +113,7 @@ def analyze_matrix(
                 })
                 continue
             obs = _count_simultaneous(a, b, SIMULTANEOUS_WINDOW)
-            null = [_count_simultaneous(a, shifted, SIMULTANEOUS_WINDOW) for shifted in null_by_domain[d2]]
+            null = null_together[d1, d2]
             null_mean = sum(null) / iterations
             p = (1 + sum(v >= obs for v in null)) / (iterations + 1)
             simultaneous_pairs.append({
@@ -123,7 +131,6 @@ def analyze_matrix(
 
     # Directed 1h-6h lag pairs across all ordered distinct domain pairs
     directed_pairs = []
-    lo, hi = LAG_WINDOW
     for d1 in DOMAINS:
         for d2 in DOMAINS:
             if d1 == d2:
@@ -137,7 +144,7 @@ def analyze_matrix(
                 })
                 continue
             obs = match_count(a, b, lo, hi)
-            null = [match_count(a, shifted, lo, hi) for shifted in null_by_domain[d2]]
+            null = null_directed[d1, d2]
             null_mean = sum(null) / iterations
             p = (1 + sum(v >= obs for v in null)) / (iterations + 1)
             directed_pairs.append({
@@ -197,7 +204,7 @@ def main() -> None:
     parser.add_argument("--logs", type=Path, default=Path("logs/anomalies"))
     parser.add_argument("--out", type=Path, default=Path("logs/research/matrix.json"))
     parser.add_argument("--days", type=int, default=120)
-    parser.add_argument("--iterations", type=int, default=400)
+    parser.add_argument("--iterations", type=int, default=5000)
     args = parser.parse_args()
     records = load_anomalies_from_logs(args.logs, args.days + 2)
     verified = verified_quantum_times(args.logs.parent, args.days)
