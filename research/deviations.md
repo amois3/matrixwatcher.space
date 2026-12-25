@@ -22,6 +22,7 @@ Commit `59347df` changed `shifted_days`: target days are now rotated within the 
 | Detector memory (rolling windows and the state of running events) survives a restart. | No blind period after a restart, and an event that is still going on is not reported twice. |
 | The scheduler waits for a free slot instead of skipping a poll. | Fewer missing polls. |
 | The storm forecast record is no longer cut to the newest 2,000 entries, and each entry names its model version. | Does not belong to a frozen study. Older entries that were already cut are lost. |
+| Solar wind: the value -9999, which NOAA writes where it has no measurement, is a gap (2026-12-25, second repair). | None on stored study data up to 8 December: such values were recorded 32 times in July and August only. Prevents false solar wind anomalies. |
 
 The coverage report also shows single missing NOAA products. This is display only and does not enter the eligibility rule.
 
