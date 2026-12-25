@@ -95,11 +95,13 @@ def live_values(logs: Path, now: float) -> dict:
     kp = space.get("kp_index")
     if kp is None and isinstance(space.get("geomagnetic"), dict):
         kp = space["geomagnetic"].get("kp_index")
+    edits = _number(latest("wikipedia_edits").get("edits_per_sec"), 1)
     return {
         "wind": _number(latest("solar_wind").get("speed"), 0), "kp": _number(kp, 1),
         "btc": _number(crypto.get("btcusdt.price", prices.get("BTCUSDT")), 0),
         "eth": _number(crypto.get("ethusdt.price", prices.get("ETHUSDT")), 0),
-        "edits": _number(latest("wikipedia_edits").get("edits_per_sec"), 1),
+        # Nobody on Earth editing means that the stream fell silent.
+        "edits": edits or None,
     }
 
 
