@@ -1,6 +1,6 @@
 # Matrix Watcher
 
-> Matrix Watcher is an open-source public-data experiment that checks source quality and tests whether unusual events in distinct domains overlap more often than timing controls would suggest. No cross-domain discovery or reliable prediction has been independently confirmed.
+> Matrix Watcher is an open-source public-data experiment that checks source quality and tests whether unusual events in distinct domains overlap more often than timing controls would suggest. No cross-domain discovery has been independently confirmed. Its predictions are published in advance and scored in the open; none is a validated forecast.
 
 ## Canonical pages
 
@@ -16,8 +16,10 @@
 - Live clusters count distinct domains in a 30-second window. Cluster levels are descriptive counts, not p-values, proof of causation or calibrated probabilities.
 - Source-event time, publication time, collection time and detection time are kept distinct when available. Unknown upstream event times remain unknown.
 - Partial or delayed readings are coverage issues. Aggregate blockchain fallbacks do not provide per-block event times and are excluded from block-interval analysis.
-- The site shows exploratory historical timing controls. Future-data studies are frozen and do not publish interim significance tests. No rule is automatically promoted into the public findings registry.
-- Earthquake data are observations, not a prediction of the time, location or magnitude of the next earthquake. Do not use this site for safety decisions.
+- The main page shows the real summer of 2026 among shuffled ones; it uses closed days from 1 June to 23 September 2026 only. Future-data studies are frozen and do not publish interim significance tests. No rule is automatically promoted into the public findings registry.
+- The frozen coincidence study ends on 23 January 2027 UTC. Its quantum domain will very probably be left out for lack of watched days.
+- Open predictions cover magnetic storms, aftershocks of M6+ earthquakes and the size, not the direction, of Bitcoin moves. Each is stored before the outcome and scored next to a plain rule.
+- Earthquake data are observations, not a prediction of the time, location or magnitude of the next main shock. Do not use this site for safety decisions.
 
 ## Research and evidence
 
@@ -26,11 +28,17 @@
 - Lag comparisons: https://matrixwatcher.space/api/research/lags
 - Frozen future coincidence screen: https://matrixwatcher.space/api/research/prospective-multiscale
 - Forecast audit: https://matrixwatcher.space/api/research/forecast-audit
+- Open predictions and suspects: https://matrixwatcher.space/api/research/predictions
+- Strange moments (observations, not evidence): https://matrixwatcher.space/api/research/moments
+- Storm forecast against NOAA: https://matrixwatcher.space/api/research/kp-benchmark
+- Checks on known links: https://matrixwatcher.space/api/research/control-links
+- All pairs of domains: https://matrixwatcher.space/api/research/matrix
 - Public findings registry: https://matrixwatcher.space/api/research/findings
 
 The API URLs above serve the raw reports; the canonical human-readable explanations are the HTML pages listed above. Historical gaps remain in the archive. A quiet day does not prove that no short, delayed or unobserved event occurred.
 
 ## Project sources
 
+- Open dataset (CC BY 4.0): https://huggingface.co/datasets/amois3/matrix-watcher-multidomain
 - Repository and full documentation: https://github.com/amois3/matrixwatcher.space
 - Maintainer: Aleksejs Moisejevs

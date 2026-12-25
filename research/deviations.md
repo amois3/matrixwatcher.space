@@ -1,10 +1,22 @@
 # Changes made while the frozen studies were running
 
-Three studies use future data: the lag screen and the forecast audit (2026-09-24 to 2027-01-22 UTC) and the observation-time coincidence screen (2026-09-25 to 2027-01-23 UTC). Their tests, windows, thresholds, seeds and eligibility rules are unchanged. The software around them was repaired. This page lists every change that can influence what the studies see.
+Three studies use future data: the lag screen and the forecast audit (2026-09-24 to 2027-01-22 UTC) and the observation-time coincidence screen (2026-09-25 to 2027-01-23 UTC). Their tests, windows, thresholds, seeds and coverage rules are unchanged. One rule on sources was widened: since 9 December the lag screen and the coincidence screen accept a second quantum device. The software around them was repaired. This page lists every change that can influence what the studies see.
 
 ## 2026-12-09: rotation of the timing control (lag screen)
 
 Commit `59347df` changed `shifted_days`: target days are now rotated within the observed part of a month instead of the whole calendar month. For complete months the two are the same. The study starts on 24 September and ends on 21 January, so its first and last months differ. The endpoint report contains both versions: the current one and the original as `analysis_original_calendar_month_null`. The original version is the one that was frozen.
+
+## 2026-12-09: other changes of the same commit
+
+Added to this page on 2026-12-26. The changes were made on 9 December and had not been listed here.
+
+| Change | Effect on the studies |
+| --- | --- |
+| Quantum samples come from LFDR (ID Quantique hardware) instead of ANU, whose free endpoint had stopped answering in October. When the studies were frozen, their code accepted ANU samples only. The lag screen and the coincidence screen now accept both devices. The forecast audit still accepts ANU only. | Quantum days from 9 December on come from another device and can count. Without the change there would be none after October. The coincidence screen will very probably leave the quantum domain out anyway, because it cannot reach 90 eligible days. |
+| The memory of fast streams covers the full seven days. A limit of 5,000 points had shortened it to about 2.8 hours for prices read every two seconds. | Price anomalies before and after 9 December are measured against baselines of different length. |
+| Wikipedia readings without a single human edit in 30 seconds or more, and incomplete readings, no longer produce anomalies. The lag screen also drops old anomalies of this kind. | Fewer false drops in human activity. |
+| A blockchain total without a block time no longer gets the time of collection as its block time. | Such readings are partial and cannot produce an anomaly. |
+| Readings that arrive while the event loop is between two turns are queued instead of dropped. | Fewer lost readings. |
 
 ## 2026-12-25: repairs after the full audit
 
