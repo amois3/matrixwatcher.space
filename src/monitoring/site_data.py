@@ -1,6 +1,6 @@
 """Everything the public page draws, in one answer.
 
-On the page one dot is one stored reading. ``build`` lists those readings for
+On the page one mark is one stored reading. ``build`` lists those readings for
 the shown days, adds how well each day was covered and takes the finished
 numbers out of the reports. It calculates no statistic of its own: during the
 frozen study the page may show readings, never an interim test.
@@ -24,6 +24,8 @@ DOMAINS = tuple(DOMAIN_SENSORS)
 SHOWN_DAYS = 120
 MAX_EVENTS = 12_000
 FRESH_SECONDS = 7200
+# NOAA writes this number where the solar wind was not measured.
+NO_DATA = -9999
 
 
 def _number(value: object, digits: int = 2) -> float | None:
@@ -45,7 +47,8 @@ class EventStore:
             source, ts = record.get("sensor_source"), daylog.timestamp_of(record)
             if ("cluster" in record or ts is None or not isinstance(source, str) or source == "wikimedia_edits"
                     or is_wikipedia_zero_dropout(record) or source_domain(source) not in DOMAINS
-                    or source == "quantum_rng" and not self._is_quantum(record)):
+                    or source == "quantum_rng" and not self._is_quantum(record)
+                    or source == "solar_wind" and record.get("value") == NO_DATA):
                 continue
             place = (record.get("metadata") or {}).get("place")
             events.append((ts, source_domain(source), str(record.get("parameter") or source),

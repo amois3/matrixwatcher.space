@@ -6,7 +6,7 @@
 <title>Data sources: the 16 open feeds of Matrix Watcher</title>
 <meta name="description" content="The 16 open sources behind Matrix Watcher, who provides them, what each one measures and where its limits are.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
-<meta name="theme-color" content="#1420f0">
+<meta name="theme-color" content="#2fd67b">
 <link rel="canonical" href="https://matrixwatcher.space/data-sources/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Matrix Watcher">
@@ -19,8 +19,9 @@
 <link rel="icon" href="/static/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/static/site/icon-180.png">
-<link rel="preload" href="/static/site/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/site/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/site/site.css">
+<script type="module" src="/static/site/pages.js"></script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebPage", "@id": "https://matrixwatcher.space/data-sources/#page", "url": "https://matrixwatcher.space/data-sources/", "name": "Sixteen open sources", "description": "The 16 open sources behind Matrix Watcher, who provides them, what each one measures and where its limits are.", "inLanguage": "en", "isPartOf": {"@id": "https://matrixwatcher.space/#website"}, "about": {"@id": "https://matrixwatcher.space/#app"}}
 </script>
@@ -28,14 +29,14 @@
 <body class="read">
 <a class="skip" href="#main">Skip to the text</a>
 <header class="top">
-  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="16" cy="5" r="4"/><circle cx="25.5" cy="10.5" r="4"/><circle cx="25.5" cy="21.5" r="4"/><circle cx="16" cy="27" r="4"/><circle cx="6.5" cy="21.5" r="4"/><circle cx="6.5" cy="10.5" r="4"/></g><circle cx="16" cy="16" r="4" fill="#d8ff3e"/></svg>Matrix Watcher</a><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/" aria-current="page">Data sources</a><a href="/research/">Research</a></nav>
+  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M10 6c7 3 12 7 15 12a30 30 0 0 1 14 0C42 13 47 9 54 6c3 9 4 18 3 27 0 14-11 25-25 25S7 47 7 33C6 24 7 15 10 6z"/><g fill="#f7ffb0"><circle cx="21.5" cy="34" r="7.5"/><circle cx="42.5" cy="34" r="7.5"/></g><g fill="#04140b"><ellipse cx="23.5" cy="34" rx="2" ry="5.4"/><ellipse cx="44.5" cy="34" rx="2" ry="5.4"/></g></svg>Matrix Watcher</a><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/" aria-current="page">Data sources</a><a href="/research/">Research</a></nav>
   <h1>Sixteen open sources</h1>
-  <p>Eleven can produce dots, one is a tide we calculate ourselves, and four give background. Sixteen sources are not sixteen independent experiments.</p>
+  <p class="intro">Eleven can move the cat, one is a tide we calculate ourselves, and four give background. Sixteen sources are not sixteen independent experiments.</p>
+  <canvas id="pet" data-pose="bristle" aria-hidden="true"></canvas>
 </header>
-<div class="edge" aria-hidden="true"></div>
 <main id="main" class="text">
 <p class="key">You can check every one of them. That is the point.</p>
-<h2>Sources that make dots</h2>
+<h2>Sources that move her</h2>
 <dl class="rows">
 <div><dt>Solar wind</dt><dd><a href="https://www.swpc.noaa.gov/products/real-time-solar-wind">NOAA SWPC</a> measures speed, density and magnetic field. Belongs to the Sun.</dd></div>
 <div><dt>Earth’s magnetic field</dt><dd><a href="https://www.swpc.noaa.gov/products/planetary-k-index">NOAA SWPC</a>, the planetary Kp index. Belongs to the Sun, because the solar wind drives it.</dd></div>
@@ -45,7 +46,7 @@
 <div><dt>Weather</dt><dd><a href="https://open-meteo.com/en/docs">Open-Meteo</a>, New York. A model estimate, not a thermometer.</dd></div>
 <div><dt>Quantum noise</dt><dd><a href="https://lfdr.de/">LFDR</a> in Germany (ID Quantique hardware) or the <a href="https://qrng.anu.edu.au/API/api-demo/">Australian National University</a>. Only samples from these two devices are called quantum, and every sample names its device.</dd></div>
 <div><dt>Markets</dt><dd><a href="https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints">Binance</a>, prices of Bitcoin and Ether. Not a price forecast.</dd></div>
-<div><dt>Blockchain</dt><dd>Ethereum through public nodes (PublicNode, dRPC, Cloudflare) and <a href="https://eth.blockscout.com/api-docs">Blockscout</a>. Bitcoin through <a href="https://www.blockchain.com/explorer/api/blockchain_api">Blockchain.com</a>, <a href="https://mempool.space/docs/api/rest">mempool.space</a> and <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Blockstream</a>. If one fails, the next is asked, and every reading names its provider. Blockchair totals are the last resort. They carry no block times, so they make no dots.</dd></div>
+<div><dt>Blockchain</dt><dd>Ethereum through public nodes (PublicNode, dRPC, Cloudflare) and <a href="https://eth.blockscout.com/api-docs">Blockscout</a>. Bitcoin through <a href="https://www.blockchain.com/explorer/api/blockchain_api">Blockchain.com</a>, <a href="https://mempool.space/docs/api/rest">mempool.space</a> and <a href="https://github.com/Blockstream/esplora/blob/master/API.md">Blockstream</a>. If one fails, the next is asked, and every reading names its provider. Blockchair totals are the last resort. They carry no block times, so they never move her.</dd></div>
 <div><dt>Wikipedia edits</dt><dd><a href="https://stream.wikimedia.org/">Wikimedia EventStreams</a>, edits made by people. Breaks in the stream count as gaps. Belongs to people.</dd></div>
 <div><dt>News</dt><dd>Four public RSS feeds. We count headlines that are new to us, not everything published in the world. Belongs to people.</dd></div>
 </dl>
@@ -59,8 +60,11 @@
 </dl>
 <h2>Taking the data</h2>
 <p>The cleaned readings and the coverage of each day are published every week as an <a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">open dataset</a> under CC BY 4.0. Schedules and formats are described in the <a href="https://github.com/amois3/matrixwatcher.space">repository</a>.</p>
-<nav class="asks" aria-label="Ask the site"><a href="/#sources">Where is the data from?</a><a href="/#unknown">What don’t you know?</a><a href="/#worlds">Which worlds?</a></nav>
+<nav class="asks" aria-label="On the main page"><a href="/#worlds">What she watches</a><a href="/#moments">See the glitches</a></nav>
 </main>
-<footer class="foot"><a href="/">Ask a question</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">Open data</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></footer>
+<footer class="dark">
+  <p>Seven worlds, one cat, every number open to checking.</p>
+  <nav aria-label="More"><a href="/">Back to the cat</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">All the data</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></nav>
+</footer>
 </body>
 </html>

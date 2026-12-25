@@ -3,8 +3,8 @@
 // Everything is network-first, so a new version of the site shows at once. The
 // saved copy is used only without a connection. Readings (/snapshots/, /api/)
 // never pass through here: an old number must not look like a current one.
-const CACHE = 'matrix-watcher-answer-1';
-const PAGE = ['/', ...['site.css', 'onest.woff2', 'main.js', 'data.js', 'swarm.js', 'views.js', 'answers.js',
+const CACHE = 'matrix-watcher-cat-1';
+const PAGE = ['/', ...['site.css', 'unbounded.woff2', 'golos.woff2', 'main.js', 'pages.js', 'data.js', 'scenes.js', 'cat.js',
   'push.js', 'analytics.js', 'summer.json', 'icon.svg', 'icon-192.png', 'badge-96.png'].map(name => `/static/site/${name}`)];
 
 self.addEventListener('install', event => {

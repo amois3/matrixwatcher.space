@@ -1,15 +1,15 @@
 {
   "name": "Matrix Watcher",
   "short_name": "Matrix Watcher",
-  "description": "Ask whether seven unrelated worlds are connected. Every dot of the answer is one real reading.",
+  "description": "A black cat walks through real time, cut into seven worlds. When three of them slip together, she walks past twice.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "lang": "en",
-  "background_color": "#1420f0",
-  "theme_color": "#1420f0",
+  "background_color": "#2fd67b",
+  "theme_color": "#2fd67b",
   "categories": ["science", "education"],
   "icons": [
     {"src": "/static/site/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
@@ -17,7 +17,7 @@
     {"src": "/static/site/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "What about today?", "url": "/#today"},
-    {"name": "Is a magnetic storm coming?", "url": "/#storm"}
+    {"name": "Latest glitch", "url": "/#moments"},
+    {"name": "Predictions", "url": "/#storm"}
   ]
 }
