@@ -3,9 +3,12 @@
 // Everything is network-first, so a new version of the site shows at once. The
 // saved copy is used only without a connection. Readings (/snapshots/, /api/)
 // never pass through here: an old number must not look like a current one.
-const CACHE = 'matrix-watcher-cat-1';
+// The server puts the version of the files into this address, so every update of
+// the site is a new worker with a new saved copy.
+const SITE = '/static/site/';
+const CACHE = `matrix-watcher ${SITE}`;
 const PAGE = ['/', ...['site.css', 'unbounded.woff2', 'golos.woff2', 'main.js', 'pages.js', 'data.js', 'scenes.js', 'cat.js',
-  'push.js', 'analytics.js', 'summer.json', 'icon.svg', 'icon-192.png', 'badge-96.png'].map(name => `/static/site/${name}`)];
+  'push.js', 'analytics.js', 'summer.json', 'icon.svg', 'icon-192.png', 'badge-96.png'].map(name => SITE + name)];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PAGE)).catch(() => {}));
@@ -48,7 +51,7 @@ self.addEventListener('push', event => {
   const path = typeof message.url === 'string' && message.url.startsWith('/') &&
     !message.url.startsWith('//') ? message.url : '/';
   event.waitUntil(self.registration.showNotification(title, {
-    body, icon: '/static/site/icon-192.png', badge: '/static/site/badge-96.png',
+    body, icon: `${SITE}icon-192.png`, badge: `${SITE}badge-96.png`,
     tag: String(message.tag || 'matrix-watcher-update'),
     data: { url: path }
   }));

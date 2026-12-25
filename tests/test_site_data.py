@@ -103,3 +103,11 @@ def test_the_page_counts_coincidences_by_the_rule_of_the_study():
                             capture_output=True, text=True, timeout=30, check=True)
     expected = [count_episodes([(minute * 60, str(world)) for minute, world, *_ in events], 900) for events in lists]
     assert json.loads(answer.stdout) == expected and expected[0] == 52
+
+
+def test_a_silent_edit_stream_is_not_shown_as_zero_edits(tmp_path):
+    day = daylog.utc_day(NOW).isoformat()
+    write(tmp_path / "wikipedia_edits", day, {"timestamp": NOW - 60, "edits_per_sec": 0.0})
+    assert site_data.live_values(tmp_path, NOW)["edits"] is None
+    write(tmp_path / "wikipedia_edits", day, {"timestamp": NOW - 30, "edits_per_sec": 21.34})
+    assert site_data.live_values(tmp_path, NOW)["edits"] == 21.3
