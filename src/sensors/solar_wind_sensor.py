@@ -42,9 +42,11 @@ def _parse_product(rows: list[list], field: str) -> float | None:
     idx = header.index(field)
     try:
         val = rows[-1][idx]
-        return float(val) if val is not None and val != "" else None
+        number = float(val) if val is not None and val != "" else None
     except (IndexError, TypeError, ValueError):
         return None
+    # NOAA writes -9999 (or -999.9) where it has no measurement.
+    return None if number is not None and number <= -999 else number
 
 
 class SolarWindSensor(BaseSensor):

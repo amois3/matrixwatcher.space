@@ -15,8 +15,8 @@ chance allows?
 | Length | 365 full UTC days, starting on a day fixed when the protocol is frozen |
 | Main test | One: the number of three-domain episodes in a 15-minute window, one-sided, alpha 0.05 |
 | Described only | The 5-minute and 30-second windows. They cannot make the study positive |
-| Clock | `observed_at`, the moment the collector saw the event |
-| Excluded | Weekly volcano reports, context feeds, unverified quantum samples, zero-rate Wikipedia dropouts, earthquakes seen more than 15 minutes after their origin |
+| Clock | `observed_at`, the moment the collector saw the event. Earthquakes: the origin time from USGS |
+| Excluded | Weekly volcano reports, context feeds, unverified quantum samples, zero-rate Wikipedia dropouts, earthquakes reported more than a day after their origin |
 | Usable day | Every source of the domain filled at least 50% of its polling intervals |
 | Domain enters the test | At least 274 usable days of 365. At least three domains are needed |
 | Control | 5,000 rotations of whole days, separately for each domain, among its usable days of the same month and the same kind (working day or weekend) |
@@ -48,6 +48,8 @@ The estimate assumes that anomalies stay as frequent as in that period and that 
 
 - One main test instead of three with a correction.
 - 365 days instead of 120.
+- Earthquakes count at their own time. USGS reports them about 22 minutes later (median), so the earlier
+  study, which uses the time of observation and a limit of 15 minutes, keeps only about one in ten.
 - The control keeps working days and weekends apart.
 - A rotation may also leave a domain in place, so that the real alignment is one of the possible ones.
 - Results are tied to fingerprints of the rules and the code.

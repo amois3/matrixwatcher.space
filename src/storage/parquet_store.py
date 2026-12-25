@@ -38,7 +38,7 @@ FORMAT = 1
 ARROW = {"number": pa.float64(), "text": pa.string(), "flag": pa.bool_()}
 # A leading underscore marks a backup or scratch folder, not a stream.
 _STREAM = re.compile(r"[a-z0-9][a-z0-9_]*")
-SKIP = {"models", "research", "evidence", "push", "kp_benchmark", "controls", "snapshots"}
+SKIP = {"models", "research", "evidence", "push", "kp_benchmark", "open_predictions", "controls", "snapshots"}
 
 
 def _kind(value: object) -> str | None:

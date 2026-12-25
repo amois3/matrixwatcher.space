@@ -240,3 +240,9 @@ def test_recent_unqueued_event_marks_pipeline_degraded():
     result = merge_collector_health(raw, {"status": "healthy", "sensors": {}})
     assert result["pipeline"]["status"] == "degraded"
     assert result["pipeline"]["recent_event_drops"] is True
+
+
+def test_noaa_fill_value_is_a_gap():
+    header = ["speed", "bz"]
+    assert _parse_product([header, ["-9999", "-3.5"]], "speed") is None
+    assert _parse_product([header, ["-9999", "-3.5"]], "bz") == -3.5

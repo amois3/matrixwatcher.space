@@ -114,10 +114,10 @@ def test_event_selection():
     def record(source, **extra):
         return {"sensor_source": source, "observed_at": START + 100, **extra}
     events, excluded = cy.study_events([
-        record("crypto"), record("volcanic_activity"), record("earthquake", source_event_at=START - 5000),
-        record("earthquake", source_event_at=START), record("quantum_rng", metadata={}),
+        record("crypto"), record("volcanic_activity"), record("earthquake", source_event_at=START - 90000),
+        record("earthquake", source_event_at=START + 5), record("quantum_rng", metadata={}),
         {"sensor_source": "crypto"}, {**record("crypto"), "observed_at": START - 1}], DRAFT["rules"], START, START + 86400)
-    assert events == [(START + 100, "geophysics"), (START + 100, "markets")]
+    assert events == [(START + 5, "geophysics"), (START + 100, "markets")]
     assert excluded == {"late_earthquake": 1, "unverified_quantum": 1, "no_observation_time": 1}
 
 

@@ -13,7 +13,7 @@
     "min_daily_poll_coverage": 0.5,
     "min_usable_days": 274,
     "min_days_to_rotate": 4,
-    "max_earthquake_delay_seconds": 900,
+    "max_earthquake_delay_seconds": 86400,
     "domains": {
       "markets": ["crypto"],
       "blockchain": ["blockchain"],

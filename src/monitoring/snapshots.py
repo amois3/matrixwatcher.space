@@ -33,6 +33,8 @@ SNAPSHOTS = {
     "control-links": "/api/research/control-links",
     "coincidence-study": "/api/research/prospective-multiscale",
     "coincidence-year": "/api/research/coincidence-year",
+    "predictions": "/api/research/predictions",
+    "moments": "/api/research/moments",
     "findings": "/api/research/findings",
 }
 MAX_BYTES = 5_000_000
