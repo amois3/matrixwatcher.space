@@ -3,6 +3,13 @@
 :root{--green:#2fd67b;--ink:#04140b;--eye:#f7ffb0;--gap:clamp(18px,3.6vw,60px)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+/* the scrollbar: under 2 mm, one shade darker than the page */
+html{--paper:var(--green);--thumb:#27bd6b}
+html:has(.read){--paper:var(--eye);--thumb:#dfe88f}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--paper)}
+::-webkit-scrollbar-thumb{background:var(--thumb);border-radius:3px}
+@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:var(--thumb) var(--paper)}}
 body{margin:0;background:var(--green);color:var(--ink);font:400 clamp(17px,1.25vw,20px)/1.45 Golos,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}
 h1,h2,h3,.brand,.big,#now b{font-family:Unbounded,"Arial Black",sans-serif;font-weight:700;letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
@@ -41,7 +48,7 @@ nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .hero .lead{left:var(--gap);top:calc(clamp(74px,8vw,112px) + clamp(46px,9.4vw,164px)*1.12);max-width:50ch;pointer-events:none}
 #now{right:var(--gap);top:clamp(84px,8.6vw,124px);width:min(330px,40vw);text-align:right;font-weight:500;text-wrap:balance;pointer-events:none}
 #now b{display:block;font-size:clamp(25px,2.5vw,42px);font-variant-numeric:tabular-nums;margin-bottom:6px}
-.hero .acts{right:var(--gap);bottom:clamp(16px,2.4vw,34px)}
+.hero .acts{right:var(--gap);bottom:clamp(16px,2.4vw,34px)}.hero .acts .line{background:var(--green)}
 
 .moment{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,24%);gap:0 32px;margin-top:clamp(28px,4vw,64px)}
 .when{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:end;gap:14px 40px;margin-bottom:22px}
