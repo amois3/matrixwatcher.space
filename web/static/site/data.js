@@ -77,4 +77,4 @@ export const loadReport = name => get(`/snapshots/${name}.json`).catch(() => nul
 // The closed summer, 1 June to 23 September 2026. Only these days may be compared
 // with chance: the running study publishes no test before its end.
 let summer;
-export const loadSummer = () => summer ||= get('/static/site/summer.json').then(s => ({...s, moments: moments(s.readings)})).catch(error => { summer = null; throw error; });
+export const loadSummer = () => summer ||= get(new URL('summer.json', import.meta.url)).then(s => ({...s, moments: moments(s.readings)})).catch(error => { summer = null; throw error; });
