@@ -23,7 +23,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from ...storage.atomic import write_json
 from .evidence import _holm_adjust
+from .space_weather_model import full_hours
 
 warnings.filterwarnings("ignore")
 
@@ -275,7 +277,7 @@ def _run_pytorch_attention(df: pd.DataFrame, target_col: str, self_cols: list[st
 
 
 def run_probe(parquet_1h: Path, iterations: int = 25, seed: int = 20261209) -> dict:
-    df = pd.read_parquet(parquet_1h).sort_values("hour_utc").reset_index(drop=True)
+    df = full_hours(pd.read_parquet(parquet_1h))
     rng = np.random.default_rng(seed)
     max_days = max(10, len(df) // 24 - 4)
 
@@ -369,10 +371,7 @@ def main() -> None:
     parser.add_argument("--iterations", type=int, default=25)
     args = parser.parse_args()
     result = run_probe(args.parquet, iterations=args.iterations)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = args.out.with_suffix(".tmp")
-    tmp.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    tmp.replace(args.out)
+    write_json(args.out, result, indent=2)
     print(json.dumps({
         "calibration": result["calibration"],
         "targets": [(r["target_domain"], r["delta_skill"], r["nn_delta_skill"], r["p_holm"]) for r in result["targets"]],

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from ...storage.atomic import write_json
 from .evidence import DETECTOR_EPOCH, _holm_adjust, is_wikipedia_zero_dropout, verified_quantum_times
 from .shuffle_test import load_anomalies_from_logs
 
@@ -82,12 +83,17 @@ def shifted_days(
     times: list[float],
     rng: random.Random,
     month_bounds: dict[tuple[int, int], tuple[int, int]] | None = None,
+    whole_months: bool = False,
 ) -> list[float]:
     """Shift target days within each month's observed day span.
 
     Using the observed day span prevents shifting events into unobserved future
     days of an incomplete current month (which would artificially depress the
     null expectation and inflate false positives).
+
+    ``whole_months`` rotates over the full calendar month instead. That was
+    the method when the prospective study was frozen, and it is kept so the
+    endpoint can report both (see research/deviations.md).
     """
     groups: dict[tuple[int, int], list[float]] = defaultdict(list)
     for ts in times:
@@ -95,7 +101,12 @@ def shifted_days(
         groups[(dt.year, dt.month)].append(ts)
     result = []
     for (year, month), group in groups.items():
-        if month_bounds and (year, month) in month_bounds:
+        if whole_months:
+            begin = datetime(year, month, 1, tzinfo=timezone.utc)
+            following = datetime(year + month // 12, month % 12 + 1, 1, tzinfo=timezone.utc)
+            first_day = int(begin.timestamp() // 86400)
+            last_day = int(following.timestamp() // 86400) - 1
+        elif month_bounds and (year, month) in month_bounds:
             first_day, last_day = month_bounds[(year, month)]
         else:
             first_day = min(int(ts // 86400) for ts in group)
@@ -108,7 +119,8 @@ def shifted_days(
     return sorted(result)
 
 
-def analyze(episodes: dict[str, list[float]], iterations: int = 500, seed: int = 20260923) -> dict:
+def analyze(episodes: dict[str, list[float]], iterations: int = 500, seed: int = 20260923,
+            whole_months: bool = False) -> dict:
     if iterations < 1:
         raise ValueError("iterations must be positive")
     rng = random.Random(seed)
@@ -121,7 +133,7 @@ def analyze(episodes: dict[str, list[float]], iterations: int = 500, seed: int =
     rows = []
     for source, target, role in PAIRS:
         a, b = episodes.get(source, []), episodes.get(target, [])
-        null_targets = [shifted_days(b, rng, month_bounds) for _ in range(iterations)] if a and b else []
+        null_targets = [shifted_days(b, rng, month_bounds, whole_months) for _ in range(iterations)] if a and b else []
         for low, high in WINDOWS:
             observed = match_count(a, b, low, high)
             null = [match_count(a, shifted, low, high) for shifted in null_targets]
@@ -165,11 +177,11 @@ def prospective_status(records: list[dict], verified_quantum: set[float], now: f
     episodes = source_episodes(frozen_records, PROSPECTIVE_START, verified_quantum)
     result = {**common, "status": "prospective_screen_completed_not_replication",
               "coverage_caveat": "Review source and pipeline coverage before interpreting these timing comparisons",
-              "analysis": analyze(episodes, iterations=iterations)}
-    final_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = final_path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(result, separators=(",", ":")))
-    temporary.replace(final_path)
+              "analysis": analyze(episodes, iterations=iterations),
+              "analysis_original_calendar_month_null": analyze(
+                  episodes, iterations=iterations, whole_months=True),
+              "method_note": "The null rotation changed on 2026-12-09 while the study was running. Both versions are reported; see research/deviations.md."}
+    write_json(final_path, result, separators=(",", ":"))
     return result
 
 
@@ -182,19 +194,16 @@ def main() -> None:
     args = parser.parse_args()
     now = time.time()
     final_path = args.out.with_name("prospective-final.json")
-    scan_days = args.days
+    scan_days = args.days + 2
     if now >= PROSPECTIVE_END and not final_path.exists():
-        scan_days = max(args.days, math.ceil((now - PROSPECTIVE_START) / 86400) + 2)
+        scan_days = max(scan_days, math.ceil((now - PROSPECTIVE_START) / 86400) + 2)
     records = load_anomalies_from_logs(args.logs, scan_days)
     verified = verified_quantum_times(args.logs.parent, scan_days)
     episodes = source_episodes(records, max(DETECTOR_EPOCH, now - args.days * 86400), verified)
     report = analyze(episodes, args.iterations)
     report["prospective"] = prospective_status(
         records, verified, now, final_path, args.iterations)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.out.with_suffix(".tmp")
-    temporary.write_text(json.dumps(report, separators=(",", ":")))
-    temporary.replace(args.out)
+    write_json(args.out, report, separators=(",", ":"))
     print(json.dumps({"episodes": report["episodes"], "tests": len(report["tests"])}))
 
 

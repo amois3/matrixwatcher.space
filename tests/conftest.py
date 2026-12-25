@@ -2,7 +2,7 @@
 
 import pytest
 from hypothesis import strategies as st
-from datetime import datetime, date
+from datetime import date
 import tempfile
 import os
 

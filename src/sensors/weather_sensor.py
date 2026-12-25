@@ -212,15 +212,17 @@ class WeatherSensor(BaseSensor):
                             self._country = r.get("country_code", "") or r.get("country", "")
                             return self._resolved_lat is not None
             except Exception as e:
-                logger.debug(f"Geocoding failed for '{self._place_name}': {e}")
+                logger.warning(f"Geocoding failed for '{self._place_name}': {e}")
+            # Never measure another place than the configured one: the server's
+            # own location would silently start a different weather series.
+            return False
 
-        # Fallback: IP-based geolocation
+        # Only without a configured place: approximate location of the server
         geo = await self._get_ip_location(session)
         if geo:
             self._resolved_lat = geo["lat"]
             self._resolved_lon = geo["lon"]
-            if not self._place_name:
-                self._place_name = geo.get("city", "") or "Unknown"
+            self._place_name = geo.get("city", "") or "Unknown"
             self._country = self._country or geo.get("country", "")
             return True
 
@@ -267,18 +269,18 @@ class WeatherSensor(BaseSensor):
         """Get approximate location from IP address (real lookup, no fake fallback)."""
         try:
             async with session.get(
-                "http://ip-api.com/json/",
+                "https://ipwho.is/",
                 timeout=aiohttp.ClientTimeout(total=5),
             ) as response:
                 if response.status != 200:
                     return None
                 data = await response.json()
-                if data.get("status") == "success":
+                if data.get("success") is True:
                     return {
-                        "lat": data["lat"],
-                        "lon": data["lon"],
+                        "lat": data["latitude"],
+                        "lon": data["longitude"],
                         "city": data.get("city", ""),
-                        "country": data.get("countryCode", ""),
+                        "country": data.get("country_code", ""),
                     }
         except Exception as e:
             logger.debug(f"IP geolocation failed: {e}")

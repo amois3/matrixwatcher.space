@@ -37,6 +37,7 @@ import aiohttp
 
 from .base import BaseSensor, SensorConfig
 from ..core.event_bus import EventBus
+from ..storage import daylog
 from ..core.types import SensorReading
 
 logger = logging.getLogger(__name__)
@@ -80,22 +81,11 @@ class WikipediaEditsSensor(BaseSensor):
 
     @staticmethod
     def _load_checkpoint(log_dir: Path) -> float | None:
-        for path in sorted(log_dir.glob("*.jsonl"), reverse=True)[:2]:
-            try:
-                with path.open("rb") as stream:
-                    stream.seek(0, 2)
-                    stream.seek(max(0, stream.tell() - 65536))
-                    lines = stream.read().splitlines()
-                for line in reversed(lines):
-                    try:
-                        record = json.loads(line)
-                    except (json.JSONDecodeError, UnicodeDecodeError):
-                        continue
-                    ts = record.get("covered_until_at", record.get("timestamp"))
-                    if isinstance(ts, (int, float)):
-                        return float(ts)
-            except OSError:
-                continue
+        for path in reversed(daylog.recent_files(log_dir, 2)):
+            for record in daylog.tail_records(path):
+                ts = record.get("covered_until_at", record.get("timestamp"))
+                if isinstance(ts, (int, float)):
+                    return float(ts)
         return None
 
     def confirm_persisted(self, reading: SensorReading) -> None:
@@ -103,6 +93,10 @@ class WikipediaEditsSensor(BaseSensor):
         covered = reading.data.get("covered_until_at")
         if isinstance(covered, (int, float)):
             self._last_covered_at = float(covered)
+
+    def should_publish(self, reading: SensorReading) -> bool:
+        """A catch-up with skipped history must not look like an anomaly."""
+        return (reading.data.get("quality") or {}).get("complete") is not False
 
     async def collect(self) -> SensorReading:
         if self.resume_history:

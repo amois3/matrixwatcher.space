@@ -3,9 +3,7 @@
 Sends notifications via webhooks (Discord, Telegram, Slack).
 """
 
-import asyncio
 import hashlib
-import json
 import logging
 import time
 from dataclasses import dataclass

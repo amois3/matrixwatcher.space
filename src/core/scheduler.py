@@ -7,7 +7,6 @@ Manages periodic execution of sensor tasks with:
 - Execution timing and drift logging
 """
 
-import asyncio
 import logging
 import random
 import threading
@@ -79,7 +78,7 @@ class Scheduler:
         scheduler.stop()
     """
     
-    def __init__(self, max_concurrent: int = 10):
+    def __init__(self, max_concurrent: int = 24):
         """Initialize Scheduler.
         
         Args:
@@ -105,11 +104,11 @@ class Scheduler:
         Args:
             name: Unique task name
             callback: Function to execute
-            interval: Execution interval in seconds (0.1 to 3600)
+            interval: Execution interval in seconds (0.1 to 86400)
             priority: Task priority (high, medium, low)
         """
         # Validate interval
-        interval = max(0.1, min(3600.0, interval))
+        interval = max(0.1, min(86400.0, interval))
         
         # Convert priority
         if isinstance(priority, str):
@@ -177,6 +176,10 @@ class Scheduler:
         if self._thread:
             self._thread.join(timeout=timeout)
             self._thread = None
+        # Give running collections the rest of the time to store their reading.
+        deadline = time.time() + timeout
+        while time.time() < deadline and any(task._running for task in self._tasks.values()):
+            time.sleep(0.05)
         
         logger.info("Scheduler stopped")
     
@@ -311,11 +314,13 @@ class Scheduler:
         scheduled_time = task._next_run
         start_time = time.time()
         drift_ms = (start_time - scheduled_time) * 1000
+        ran = True
         
         try:
             # Acquire semaphore to limit concurrency
             if not self._semaphore.acquire(timeout=1.0):
-                logger.warning(f"Task {task.name} could not acquire semaphore")
+                logger.warning(f"Task {task.name} waits for a free slot")
+                ran = False
                 return
             
             try:
@@ -366,7 +371,7 @@ class Scheduler:
                 task._next_run = max(
                     time.time() + 0.1,
                     scheduled_time + task.interval + random.uniform(-_jitter, _jitter),
-                )
+                ) if ran else time.time() + 1.0  # Try this poll again, do not skip it.
                 task.stats.next_run = task._next_run
     
     def is_running(self) -> bool:

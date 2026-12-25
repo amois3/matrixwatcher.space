@@ -3,17 +3,14 @@
 import asyncio
 from datetime import datetime, timezone
 
-import pytest
 
 from src.analyzers.offline.evidence import domain_events, is_wikipedia_zero_dropout
-from src.analyzers.offline.lag_lab import analyze as analyze_lags, shifted_days
+from src.analyzers.offline.lag_lab import shifted_days
 from src.analyzers.offline.pairwise_matrix import analyze_matrix
 from src.analyzers.online.anomaly_detector import OnlineAnomalyDetector
 from src.analyzers.online.hybrid_detector import HybridDetector
 from src.core.types import Event, EventType
 from src.sensors.quantum_rng_sensor import QuantumRNGSensor, VERIFIED_QUANTUM_SOURCES
-from src.sensors import wikipedia_edits_sensor as wiki
-from src.sensors.base import SensorConfig
 
 
 def test_lfdr_quantum_provider_tags_verified_hardware_source():

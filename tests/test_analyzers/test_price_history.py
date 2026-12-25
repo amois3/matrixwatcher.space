@@ -7,9 +7,7 @@ across random data, edge cases, and the awkward non-monotonic load order that
 """
 
 import random
-from collections import deque
 
-import pytest
 
 from src.analyzers.online.historical_pattern_tracker import _PriceHistory
 

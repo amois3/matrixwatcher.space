@@ -7,7 +7,8 @@ import asyncio
 import logging
 import math
 import time
-from typing import Any
+from functools import partial
+from typing import Any, Awaitable, Callable
 
 import aiohttp
 
@@ -17,13 +18,27 @@ from ..core.event_bus import EventBus
 
 logger = logging.getLogger(__name__)
 
-# Public API endpoints (no key required)
-ETHEREUM_API = "https://api.etherscan.io/api"
+# Public API endpoints (no key required). Several independent operators serve
+# the same block header, so one operator's outage cannot stop the stream.
+ETHEREUM_RPC_PROVIDERS = (
+    ("publicnode_rpc", "https://ethereum-rpc.publicnode.com"),
+    ("drpc_rpc", "https://eth.drpc.org"),
+    ("cloudflare_rpc", "https://cloudflare-eth.com"),
+)
 ETHEREUM_BLOCKSCOUT = "https://eth.blockscout.com/api/v2"
 BITCOIN_API = "https://blockchain.info"
+BITCOIN_ESPLORA_PROVIDERS = (
+    ("mempool.space", "https://mempool.space/api/v1/blocks"),
+    ("blockstream.info", "https://blockstream.info/api/blocks"),
+)
 BLOCKCHAIR_API = "https://api.blockchair.com"
 PRIMARY_TIMEOUT_SECONDS = 10
 DETAIL_TIMEOUT_SECONDS = 5
+RPC_TIMEOUT_SECONDS = 6
+PROVIDER_REST_SECONDS = 60
+PROVIDER_REST_MAX_SECONDS = 3600
+# Ethereum has a slot every 12 s. Bitcoin gaps of an hour are ordinary.
+MAX_BLOCK_AGE_SECONDS = {"ethereum": 600}
 
 
 class BlockchainSensor(BaseSensor):
@@ -64,6 +79,8 @@ class BlockchainSensor(BaseSensor):
         # Track last block times for interval calculation
         self._last_block_times: dict[str, float] = {}
         self._last_block_heights: dict[str, int] = {}
+        self._provider_failures: dict[tuple[str, str], int] = {}
+        self._provider_retry_at: dict[tuple[str, str], float] = {}
         self._bitcoin_detail_cache: tuple[str, dict[str, Any]] | None = None
         
         # Expected block intervals (seconds)
@@ -123,79 +140,125 @@ class BlockchainSensor(BaseSensor):
         return SensorReading.create(self.name, result)
     
     async def _collect_ethereum(self, session: aiohttp.ClientSession) -> dict[str, Any] | None:
-        """Collect Ethereum block data using Blockscout API with retry."""
-        # Try Blockscout with retry
-        for attempt in range(2):
+        """Newest Ethereum block from the first provider that answers."""
+        providers = [(name, partial(self._ethereum_rpc, session, name, url))
+                     for name, url in ETHEREUM_RPC_PROVIDERS]
+        providers.append(("blockscout", partial(self._ethereum_blockscout, session)))
+        providers.append(("blockchair_stats", partial(self._collect_ethereum_fallback, session)))
+        return await self._first_available("ethereum", providers)
+
+    async def _first_available(
+        self,
+        network: str,
+        providers: list[tuple[str, Callable[[], Awaitable[dict[str, Any] | None]]]],
+    ) -> dict[str, Any] | None:
+        """Ask providers in order and rest each one that fails.
+
+        A provider that is down or limits us is skipped for a growing time, so
+        one outage neither slows every poll nor turns into a flood of retries.
+        """
+        now = time.monotonic()
+        ready = [item for item in providers
+                 if self._provider_retry_at.get((network, item[0]), 0.0) <= now]
+        if not ready:
+            ready = [min(providers, key=lambda item: self._provider_retry_at[(network, item[0])])]
+        stale = None
+        for name, fetch in ready:
+            key = (network, name)
             try:
-                # Use Blockscout public API (no key required)
-                async with session.get(
-                    f"{ETHEREUM_BLOCKSCOUT}/blocks",
-                    params={"type": "block"},
-                    timeout=aiohttp.ClientTimeout(total=PRIMARY_TIMEOUT_SECONDS),
-                    headers={"Accept": "application/json"}
-                ) as response:
-                    if response.status != 200:
-                        if attempt == 0:
-                            logger.debug(f"Blockscout returned status {response.status}, retrying...")
-                            await asyncio.sleep(1)
-                            continue
-                        logger.debug(f"Blockscout returned status {response.status}, trying fallback")
-                        return await self._collect_ethereum_fallback(session)
-                    data = await response.json()
-                    
-                if not data.get("items"):
-                    if attempt == 0:
-                        logger.debug("Blockscout returned no items, retrying...")
-                        await asyncio.sleep(1)
-                        continue
-                    logger.debug("Blockscout returned no items, trying fallback")
-                    return await self._collect_ethereum_fallback(session)
-                
-                block = data["items"][0]
-                block_height = block.get("height", 0)
-                block_hash = block.get("hash", "")
-                block_time = self._parse_source_timestamp(block.get("timestamp"))
-                
-                tx_count = int(block.get("tx_count", 0) or 0)
-                gas_used = int(block.get("gas_used", 0) or 0)
-                gas_limit = int(block.get("gas_limit", 1) or 1)
-                
-                # Calculate block interval
-                interval_data = self._calculate_interval("ethereum", block_height, block_time)
-                
-                return {
-                    "network": "ethereum",
-                    "provider": "blockscout",
-                    "block_height": block_height,
-                    "block_hash": block_hash,
-                    "block_time": block_time,
-                    "source_event_at": block_time,
-                    "block_time_quality": "source" if block_time is not None else "unavailable",
-                    "tx_count": tx_count,
-                    "gas_used": gas_used,
-                    "gas_limit": gas_limit,
-                    "gas_used_percent": round(gas_used / gas_limit * 100, 2) if gas_limit > 0 else 0,
-                    **interval_data
-                }
-                
-            except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-                if attempt == 0:
-                    logger.debug(f"Ethereum collection failed (network/timeout), retrying: {type(e).__name__}")
-                    await asyncio.sleep(1)
-                    continue
-                logger.warning(f"Failed to collect Ethereum data (network/timeout): {type(e).__name__} - {str(e)}")
-                return await self._collect_ethereum_fallback(session)
-            except Exception as e:
-                if attempt == 0:
-                    logger.debug(f"Ethereum collection failed (unexpected), retrying: {type(e).__name__}")
-                    await asyncio.sleep(1)
-                    continue
-                logger.warning(f"Failed to collect Ethereum data (unexpected): {type(e).__name__} - {str(e)}")
-                return await self._collect_ethereum_fallback(session)
-        
-        # Should not reach here, but just in case
-        return await self._collect_ethereum_fallback(session)
-    
+                data = await fetch()
+                if not data:
+                    raise ValueError("no usable block in the response")
+            except Exception as error:
+                failures = self._provider_failures.get(key, 0) + 1
+                self._provider_failures[key] = failures
+                pause = min(PROVIDER_REST_MAX_SECONDS, PROVIDER_REST_SECONDS * 2 ** min(failures - 1, 10))
+                self._provider_retry_at[key] = time.monotonic() + pause
+                logger.warning("%s provider %s failed (%s: %s); next try in %.0f s",
+                               network, name, type(error).__name__, error, pause)
+                continue
+            self._provider_failures.pop(key, None)
+            self._provider_retry_at.pop(key, None)
+            limit = MAX_BLOCK_AGE_SECONDS.get(network)
+            block_time = data.get("block_time")
+            if limit and block_time is not None and time.time() - block_time > limit:
+                # This node may have stopped syncing. Another one decides
+                # whether the chain itself stands still.
+                logger.warning("%s provider %s serves an old block", network, name)
+                if stale is None or data["block_height"] > stale["block_height"]:
+                    stale = data
+                continue
+            if block_time is None and stale is not None:
+                return self._with_interval(network, stale)
+            return self._with_interval(network, data)
+        return self._with_interval(network, stale) if stale else None
+
+    def _with_interval(self, network: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Add interval fields once, for the block that is really reported."""
+        if "interval_quality" in data:
+            return data
+        return {**data, **self._calculate_interval(network, data["block_height"], data["block_time"])}
+
+    async def _ethereum_rpc(self, session: aiohttp.ClientSession, name: str, url: str) -> dict[str, Any]:
+        """Read the head block over the standard Ethereum JSON-RPC interface."""
+        async with session.post(
+            url,
+            json={"jsonrpc": "2.0", "id": 1, "method": "eth_getBlockByNumber",
+                  "params": ["latest", False]},
+            timeout=aiohttp.ClientTimeout(total=RPC_TIMEOUT_SECONDS),
+        ) as response:
+            if response.status != 200:
+                raise ValueError(f"HTTP {response.status}")
+            body = await response.json(content_type=None)
+        block = body.get("result") if isinstance(body, dict) else None
+        if not isinstance(block, dict):
+            error = body.get("error") if isinstance(body, dict) else None
+            raise ValueError(f"RPC error: {str(error)[:120]}")
+        block_time = self._parse_source_timestamp(int(block["timestamp"], 16))
+        gas_used, gas_limit = int(block["gasUsed"], 16), int(block["gasLimit"], 16)
+        return {
+            "network": "ethereum",
+            "provider": name,
+            "block_height": int(block["number"], 16),
+            "block_hash": block["hash"],
+            "block_time": block_time,
+            "source_event_at": block_time,
+            "block_time_quality": "source" if block_time is not None else "unavailable",
+            "tx_count": len(block.get("transactions") or []),
+            "gas_used": gas_used,
+            "gas_limit": gas_limit,
+            "gas_used_percent": round(gas_used / gas_limit * 100, 2) if gas_limit > 0 else 0,
+        }
+
+    async def _ethereum_blockscout(self, session: aiohttp.ClientSession) -> dict[str, Any]:
+        """Blockscout explorer. It can refuse servers with a browser challenge."""
+        async with session.get(
+            f"{ETHEREUM_BLOCKSCOUT}/blocks",
+            params={"type": "block"},
+            timeout=aiohttp.ClientTimeout(total=RPC_TIMEOUT_SECONDS),
+            headers={"Accept": "application/json"},
+        ) as response:
+            if response.status != 200:
+                raise ValueError(f"HTTP {response.status}")
+            data = await response.json()
+        block = data["items"][0]
+        block_time = self._parse_source_timestamp(block.get("timestamp"))
+        gas_used = int(block.get("gas_used") or 0)
+        gas_limit = int(block.get("gas_limit") or 0)
+        return {
+            "network": "ethereum",
+            "provider": "blockscout",
+            "block_height": int(block["height"]),
+            "block_hash": block.get("hash", ""),
+            "block_time": block_time,
+            "source_event_at": block_time,
+            "block_time_quality": "source" if block_time is not None else "unavailable",
+            "tx_count": int(block.get("transactions_count", block.get("tx_count")) or 0),
+            "gas_used": gas_used,
+            "gas_limit": gas_limit,
+            "gas_used_percent": round(gas_used / gas_limit * 100, 2) if gas_limit > 0 else 0,
+        }
+
     async def _collect_ethereum_fallback(self, session: aiohttp.ClientSession) -> dict[str, Any] | None:
         """Fallback to Blockchair for Ethereum."""
         try:
@@ -244,107 +307,126 @@ class BlockchainSensor(BaseSensor):
             return None
     
     async def _collect_bitcoin(self, session: aiohttp.ClientSession) -> dict[str, Any] | None:
-        """Collect Bitcoin block data."""
-        try:
-            # Try blockchain.info first
-            async with session.get(
-                f"{BITCOIN_API}/latestblock",
-                timeout=aiohttp.ClientTimeout(total=PRIMARY_TIMEOUT_SECONDS)
-            ) as response:
-                if response.status != 200:
-                    return await self._collect_bitcoin_fallback(session)
-                latest = await response.json()
-            
-            block_height = latest["height"]
-            block_hash = latest["hash"]
-            block_time = self._parse_source_timestamp(latest.get("time"))
+        """Newest Bitcoin block from the first provider that answers."""
+        providers = [("blockchain.info", partial(self._bitcoin_blockchain_info, session))]
+        providers += [(name, partial(self._bitcoin_esplora, session, name, url))
+                      for name, url in BITCOIN_ESPLORA_PROVIDERS]
+        providers.append(("blockchair_stats", partial(self._collect_bitcoin_fallback, session)))
+        return await self._first_available("bitcoin", providers)
 
-            # The latest-block response is sufficient for event timing. Fetch
-            # expensive details only when the head changes, and never let that
-            # optional request discard a valid block height/time observation.
-            details: dict[str, Any] = {}
-            details_status = "unavailable"
-            details_observed_at = None
-            cached = self._bitcoin_detail_cache
-            if cached and cached[0] == block_hash:
-                details = dict(cached[1])
-                details_status = "cached" if details.get("details_status") == "complete" else "unavailable_cached"
-                details_observed_at = details.get("details_observed_at")
-            else:
-                try:
-                    async with session.get(
-                        f"{BITCOIN_API}/rawblock/{block_hash}",
-                        timeout=aiohttp.ClientTimeout(total=DETAIL_TIMEOUT_SECONDS),
-                    ) as response:
-                        if response.status == 200:
-                            block = await response.json()
-                            details = {
-                                "tx_count": block.get("n_tx", len(block.get("tx", []))),
-                                # `bits` is the compact target, not difficulty.
-                                "difficulty": block.get("difficulty"),
-                                "bits": block.get("bits"),
-                            }
-                            details_status = "complete"
-                            details_observed_at = time.time()
-                            self._bitcoin_detail_cache = (
-                                block_hash,
-                                {
-                                    **details,
-                                    "details_status": "complete",
-                                    "details_observed_at": details_observed_at,
-                                },
-                            )
-                        else:
-                            logger.debug("Bitcoin raw-block details returned HTTP %s", response.status)
-                except (aiohttp.ClientError, asyncio.TimeoutError) as detail_error:
-                    logger.debug("Bitcoin raw-block details unavailable: %s", detail_error)
-                if not self._bitcoin_detail_cache or self._bitcoin_detail_cache[0] != block_hash:
-                    # Remember failed attempts too. Retrying the same slow
-                    # detail endpoint every 10 seconds would recreate the
-                    # collection gaps this fallback is intended to avoid.
-                    self._bitcoin_detail_cache = (
-                        block_hash,
-                        {"details_status": "unavailable", "details_observed_at": time.time()},
-                    )
-                    details_observed_at = self._bitcoin_detail_cache[1]["details_observed_at"]
+    async def _bitcoin_esplora(self, session: aiohttp.ClientSession, name: str, url: str) -> dict[str, Any]:
+        """Explorers with the Esplora block list, which includes block times."""
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=RPC_TIMEOUT_SECONDS)) as response:
+            if response.status != 200:
+                raise ValueError(f"HTTP {response.status}")
+            block = (await response.json())[0]
+        block_time = self._parse_source_timestamp(block.get("timestamp"))
+        difficulty = block.get("difficulty")
+        return {
+            "network": "bitcoin",
+            "provider": name,
+            "block_height": int(block["height"]),
+            "block_hash": block["id"],
+            "block_time": block_time,
+            "source_event_at": block_time,
+            "block_time_quality": "source" if block_time is not None else "unavailable",
+            "tx_count": block.get("tx_count"),
+            "difficulty": difficulty,
+            "difficulty_source": name if difficulty is not None else None,
+            "bits": block.get("bits"),
+            "details_status": "complete",
+            "details_observed_at": time.time(),
+        }
 
-            tx_count = latest.get("n_tx")
-            if tx_count is None:
-                tx_count = details.get("tx_count")
-            difficulty = details.get("difficulty")
-            difficulty_source = "blockchain.info" if difficulty is not None else None
-            if difficulty is None:
-                difficulty = self._difficulty_from_bits(details.get("bits"))
-                if difficulty is not None:
-                    difficulty_source = "derived_from_bits"
-            
-            # Calculate block interval
-            interval_data = self._calculate_interval("bitcoin", block_height, block_time)
-            
-            return {
-                    "network": "bitcoin",
-                    "provider": "blockchain.info",
-                    "block_height": block_height,
-                    "block_hash": block_hash,
-                    "block_time": block_time,
-                    "source_event_at": block_time,
-                    "block_time_quality": "source" if block_time is not None else "unavailable",
-                    "tx_count": tx_count,
-                    "difficulty": difficulty,
-                    "difficulty_source": difficulty_source,
-                    "bits": details.get("bits"),
-                    "details_status": details_status,
-                    "details_observed_at": details_observed_at,
-                **interval_data
-            }
-            
-        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-            logger.warning(f"Failed to collect Bitcoin data (network/timeout): {type(e).__name__} - {str(e)}")
-            return await self._collect_bitcoin_fallback(session)
-        except Exception as e:
-            logger.warning(f"Failed to collect Bitcoin data (unexpected): {type(e).__name__} - {str(e)}")
-            return await self._collect_bitcoin_fallback(session)
-    
+    async def _bitcoin_blockchain_info(self, session: aiohttp.ClientSession) -> dict[str, Any]:
+        """blockchain.info head block, with details fetched once per block."""
+        async with session.get(
+            f"{BITCOIN_API}/latestblock",
+            timeout=aiohttp.ClientTimeout(total=PRIMARY_TIMEOUT_SECONDS)
+        ) as response:
+            if response.status != 200:
+                raise ValueError(f"HTTP {response.status}")
+            latest = await response.json()
+        
+        block_height = latest["height"]
+        block_hash = latest["hash"]
+        block_time = self._parse_source_timestamp(latest.get("time"))
+
+        # The latest-block response is sufficient for event timing. Fetch
+        # expensive details only when the head changes, and never let that
+        # optional request discard a valid block height/time observation.
+        details: dict[str, Any] = {}
+        details_status = "unavailable"
+        details_observed_at = None
+        cached = self._bitcoin_detail_cache
+        if cached and cached[0] == block_hash:
+            details = dict(cached[1])
+            details_status = "cached" if details.get("details_status") == "complete" else "unavailable_cached"
+            details_observed_at = details.get("details_observed_at")
+        else:
+            try:
+                async with session.get(
+                    f"{BITCOIN_API}/rawblock/{block_hash}",
+                    timeout=aiohttp.ClientTimeout(total=DETAIL_TIMEOUT_SECONDS),
+                ) as response:
+                    if response.status == 200:
+                        block = await response.json()
+                        details = {
+                            "tx_count": block.get("n_tx", len(block.get("tx", []))),
+                            # `bits` is the compact target, not difficulty.
+                            "difficulty": block.get("difficulty"),
+                            "bits": block.get("bits"),
+                        }
+                        details_status = "complete"
+                        details_observed_at = time.time()
+                        self._bitcoin_detail_cache = (
+                            block_hash,
+                            {
+                                **details,
+                                "details_status": "complete",
+                                "details_observed_at": details_observed_at,
+                            },
+                        )
+                    else:
+                        logger.debug("Bitcoin raw-block details returned HTTP %s", response.status)
+            except (aiohttp.ClientError, asyncio.TimeoutError) as detail_error:
+                logger.debug("Bitcoin raw-block details unavailable: %s", detail_error)
+            if not self._bitcoin_detail_cache or self._bitcoin_detail_cache[0] != block_hash:
+                # Remember failed attempts too. Retrying the same slow
+                # detail endpoint every 10 seconds would recreate the
+                # collection gaps this fallback is intended to avoid.
+                self._bitcoin_detail_cache = (
+                    block_hash,
+                    {"details_status": "unavailable", "details_observed_at": time.time()},
+                )
+                details_observed_at = self._bitcoin_detail_cache[1]["details_observed_at"]
+
+        tx_count = latest.get("n_tx")
+        if tx_count is None:
+            tx_count = details.get("tx_count")
+        difficulty = details.get("difficulty")
+        difficulty_source = "blockchain.info" if difficulty is not None else None
+        if difficulty is None:
+            difficulty = self._difficulty_from_bits(details.get("bits"))
+            if difficulty is not None:
+                difficulty_source = "derived_from_bits"
+        
+        return {
+            "network": "bitcoin",
+            "provider": "blockchain.info",
+            "block_height": block_height,
+            "block_hash": block_hash,
+            "block_time": block_time,
+            "source_event_at": block_time,
+            "block_time_quality": "source" if block_time is not None else "unavailable",
+            "tx_count": tx_count,
+            "difficulty": difficulty,
+            "difficulty_source": difficulty_source,
+            "bits": details.get("bits"),
+            "details_status": details_status,
+            "details_observed_at": details_observed_at,
+        }
+
     async def _collect_bitcoin_fallback(self, session: aiohttp.ClientSession) -> dict[str, Any] | None:
         """Fallback to Blockchair API for Bitcoin."""
         try:

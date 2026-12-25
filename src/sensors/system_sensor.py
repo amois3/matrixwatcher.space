@@ -16,7 +16,6 @@ from typing import Any
 import psutil
 
 from .base import SyncSensor, SensorConfig
-from ..core.types import SensorReading
 from ..core.event_bus import EventBus
 
 logger = logging.getLogger(__name__)

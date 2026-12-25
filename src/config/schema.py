@@ -32,8 +32,8 @@ class SensorConfig:
         """Validate configuration values."""
         if self.interval_seconds < 0.1:
             self.interval_seconds = 0.1
-        if self.interval_seconds > 3600:
-            self.interval_seconds = 3600
+        if self.interval_seconds > 86400:
+            self.interval_seconds = 86400
         if self.priority not in ("high", "medium", "low"):
             self.priority = "medium"
     

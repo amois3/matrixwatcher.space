@@ -1,7 +1,6 @@
 """The network reference window must stay fixed and reject sparse probes."""
 
 import json
-from pathlib import Path
 
 from src.analyzers.offline.ripe_baseline import (
     START_AT, END_AT, build_baseline, write_report,

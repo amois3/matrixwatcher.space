@@ -11,7 +11,6 @@ import json
 from datetime import date
 from pathlib import Path
 
-import pytest
 
 from src.analyzers.offline.replay import (
     ENABLED_SENSORS,
@@ -21,6 +20,9 @@ from src.analyzers.offline.replay import (
     replay,
 )
 from src.core.types import Event, EventType
+
+
+DAY0 = 1_771_113_600.0  # 2026-02-15 00:00:00 UTC
 
 
 def _write_jsonl(path: Path, records):
@@ -36,15 +38,15 @@ def _write_jsonl(path: Path, records):
 def test_iter_records_skips_disabled_sensors_and_sorts(tmp_path):
     logs = tmp_path
     _write_jsonl(logs / "crypto" / "2026-02-15.jsonl", [
-        {"timestamp": 100.0, "source": "crypto", "btcusdt.price": 60000.0},
-        {"timestamp": 50.0, "source": "crypto", "btcusdt.price": 59900.0},
+        {"timestamp": DAY0 + 100, "source": "crypto", "btcusdt.price": 60000.0},
+        {"timestamp": DAY0 + 50, "source": "crypto", "btcusdt.price": 59900.0},
     ])
     _write_jsonl(logs / "earthquake" / "2026-02-15.jsonl", [
-        {"timestamp": 80.0, "source": "earthquake", "max_magnitude": 5.5},
+        {"timestamp": DAY0 + 80, "source": "earthquake", "max_magnitude": 5.5},
     ])
     # noise sensor — must be IGNORED by default
     _write_jsonl(logs / "system" / "2026-02-15.jsonl", [
-        {"timestamp": 60.0, "source": "system", "cpu_usage_percent": 90.0},
+        {"timestamp": DAY0 + 60, "source": "system", "cpu_usage_percent": 90.0},
     ])
 
     out = list(iter_records_for_date(logs, ENABLED_SENSORS, date(2026, 2, 15)))
@@ -145,7 +147,7 @@ def test_replay_dry_run_writes_nothing(tmp_path):
     logs = tmp_path / "raw"
     out = tmp_path / "out"
     _write_jsonl(logs / "crypto" / "2026-02-15.jsonl",
-                 [{"timestamp": 1.0, "source": "crypto", "btcusdt.price": 60000.0}])
+                 [{"timestamp": DAY0 + 1, "source": "crypto", "btcusdt.price": 60000.0}])
     stats = replay(
         logs_root=logs,
         out_anomalies_dir=out / "anomalies",
@@ -163,8 +165,8 @@ def test_replay_skips_disabled_noise_sensors(tmp_path):
     # network is disabled; the rule "network.avg_latency_ms" used to trigger on
     # huge spikes — must NOT contribute to anomalies in replay.
     _write_jsonl(logs / "network" / "2026-02-15.jsonl", [
-        {"timestamp": 1.0,  "source": "network", "avg_latency_ms": 50.0},
-        {"timestamp": 30.0, "source": "network", "avg_latency_ms": 5000.0},
+        {"timestamp": DAY0 + 1, "source": "network", "avg_latency_ms": 50.0},
+        {"timestamp": DAY0 + 30, "source": "network", "avg_latency_ms": 5000.0},
     ])
     stats = replay(
         logs_root=logs,

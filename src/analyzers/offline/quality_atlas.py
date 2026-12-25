@@ -14,9 +14,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ...monitoring.coverage import SENSOR_MODES, _issues
+from ...storage import daylog
+from ...storage.atomic import write_json
 
 WINDOWS = (30, 300, 900, 3600)
-ATLAS_VERSION = 2
+ATLAS_VERSION = 3
 DAY_SECONDS = 86400
 
 
@@ -40,55 +42,48 @@ def scan_day(path: Path, sensor: str, interval: float, day_start: float) -> dict
     first = last = None
     first_usable = last_usable = None
     max_gap = 0.0
-    try:
-        stream = path.open(encoding="utf-8")
-    except OSError:
-        stream = None
-    if stream is not None:
-        with stream:
-            for line in stream:
-                try:
-                    record = json.loads(line)
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    invalid += 1
-                    continue
-                ts = record.get("timestamp") if isinstance(record, dict) else None
-                if not isinstance(ts, (int, float)) or not day_start <= ts < day_start + DAY_SECONDS:
-                    invalid += 1
-                    continue
-                count += 1
-                degraded = bool(_issues(sensor, record))
-                if degraded:
-                    partial += 1
-                if first is None:
-                    first = float(ts)
-                last = float(ts)
-                if degraded:
-                    continue
-                if first_usable is None:
-                    first_usable = float(ts)
-                if last_usable is not None:
-                    max_gap = max(max_gap, float(ts) - last_usable)
-                last_usable = float(ts)
-                bins.add(int((ts - day_start) / interval))
-                sample_end = float(ts)
-                observed_span = 0.0
-                if sensor == "wikipedia_edits":
-                    covered_start = record.get("covered_start_at")
-                    covered_end = record.get("covered_until_at")
-                    if isinstance(covered_start, (int, float)) and isinstance(covered_end, (int, float)):
-                        sample_end = min(float(covered_end), day_start + DAY_SECONDS)
-                        observed_span = max(0.0, sample_end - max(float(covered_start), day_start))
-                    else:
-                        observed_span = max(0.0, min(float(record.get("sample_seconds") or 0), interval))
-                    sample_seconds += observed_span
-                # An event starting up to `window` seconds before an observed
-                # span could overlap it. This is sampling opportunity only.
-                for window in WINDOWS:
-                    start = max(day_start, sample_end - observed_span - window)
-                    stop = min(day_start + DAY_SECONDS, sample_end)
-                    if stop > start:
-                        opportunities[window].append((start, stop))
+    def damaged() -> None:
+        nonlocal invalid
+        invalid += 1
+
+    # The path names the UTC day. Older files are named by the server's local
+    # day, so its neighbours are read too and records are chosen by timestamp.
+    for record in daylog.iter_records(path.parent, day_start, day_start + DAY_SECONDS,
+                                      on_invalid=damaged):
+        ts = record["timestamp"]
+        count += 1
+        degraded = bool(_issues(sensor, record))
+        if degraded:
+            partial += 1
+        if first is None:
+            first = float(ts)
+        last = float(ts)
+        if degraded:
+            continue
+        if first_usable is None:
+            first_usable = float(ts)
+        if last_usable is not None:
+            max_gap = max(max_gap, float(ts) - last_usable)
+        last_usable = float(ts)
+        bins.add(int((ts - day_start) / interval))
+        sample_end = float(ts)
+        observed_span = 0.0
+        if sensor == "wikipedia_edits":
+            covered_start = record.get("covered_start_at")
+            covered_end = record.get("covered_until_at")
+            if isinstance(covered_start, (int, float)) and isinstance(covered_end, (int, float)):
+                sample_end = min(float(covered_end), day_start + DAY_SECONDS)
+                observed_span = max(0.0, sample_end - max(float(covered_start), day_start))
+            else:
+                observed_span = max(0.0, min(float(record.get("sample_seconds") or 0), interval))
+            sample_seconds += observed_span
+        # An event starting up to `window` seconds before an observed
+        # span could overlap it. This is sampling opportunity only.
+        for window in WINDOWS:
+            start = max(day_start, sample_end - observed_span - window)
+            stop = min(day_start + DAY_SECONDS, sample_end)
+            if stop > start:
+                opportunities[window].append((start, stop))
     expected = max(1, round(DAY_SECONDS / interval))
     if first_usable is not None:
         max_gap = max(max_gap, first_usable - day_start, day_start + DAY_SECONDS - last_usable)
@@ -126,11 +121,10 @@ def build_atlas(logs: Path, config: dict, days: int = 30, now: float | None = No
             day = today - timedelta(days=offset)
             day_start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp()
             path = logs / sensor / f"{day.isoformat()}.jsonl"
-            try:
-                stat = path.stat()
-                signature = [stat.st_size, stat.st_mtime_ns, interval, ATLAS_VERSION]
-            except OSError:
-                signature = [0, 0, interval, ATLAS_VERSION]
+            signature = [interval, ATLAS_VERSION]
+            for part in daylog.files_between(path.parent, day_start, day_start + DAY_SECONDS - 1):
+                stat = part.stat()
+                signature.append([part.name, stat.st_size, stat.st_mtime_ns])
             key = f"{sensor}/{day.isoformat()}"
             old = previous.get(key)
             row = old["row"] if old and old.get("signature") == signature else scan_day(
@@ -176,9 +170,7 @@ def main() -> None:
         cache = {}
     report = build_atlas(args.logs, config, days=args.days, cache=cache)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.out.with_suffix(".tmp")
-    temporary.write_text(json.dumps(report, separators=(",", ":")))
-    temporary.replace(args.out)
+    write_json(args.out, report, separators=(",", ":"))
     print(json.dumps({"days": args.days, "sensors": len(report["sensors"])}))
 
 
