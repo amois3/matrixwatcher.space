@@ -1,0 +1,75 @@
+{
+  "version": "open-predictions-v1",
+  "note": "Fixed before the first prediction. A change needs a new version, and old predictions keep the version they were made with.",
+  "aftershock": {
+    "trained_on": "USGS catalog M4.5+, January 2021 to November 2026, all earthquakes of M6 and more",
+    "main_magnitude": 6.0,
+    "magnitude": 4.5,
+    "radius_km": 150,
+    "hours": 24,
+    "min_delay_minutes": 20,
+    "max_delay_minutes": 240,
+    "intercept": -0.4401,
+    "coefficients": {
+      "magnitude_above_6": 0.9398,
+      "depth_100km": -0.6915,
+      "log_delay_hours": -0.4637,
+      "log_aftershocks_so_far": 1.8426
+    },
+    "base_rate": 0.5874
+  },
+  "btc": {
+    "trained_on": "Binance BTCUSDT hourly closes, December 2023 to November 2026",
+    "hours": 6,
+    "move": 0.015,
+    "intercept": 7.9878,
+    "coefficients": {
+      "log_mean_move_6h": 0.3679,
+      "log_mean_move_24h": 0.338,
+      "log_mean_move_168h": 0.9662,
+      "sin_hour": -0.1098,
+      "cos_hour": -0.5383,
+      "weekend": -0.7172
+    },
+    "base_rate": 0.1512
+  },
+  "storm": {
+    "source": "live storm model, kp_live_ledger.jsonl",
+    "kp": 4,
+    "window_hours": [1, 6],
+    "naive": "frozen rule that sees only the current Kp"
+  },
+  "cases": {
+    "start_at": "2027-01-24T00:00:00Z",
+    "found_in": "1 June to 23 September 2026; 63 pairs were searched, 5 were below p = 0.05 and about 3 were expected by chance",
+    "window_seconds": [3600, 21600],
+    "episode_gap_seconds": 1800,
+    "control_days": 14,
+    "min_poll_share": 0.5,
+    "verdict_after": 300,
+    "suspects": [
+      {
+        "id": "quantum-sun",
+        "title": "After a quantum sensor glitch, the Sun or the solar wind acts up",
+        "claim": "The Sun or the solar wind will do something unusual",
+        "source": "quantum",
+        "target": "heliophysics",
+        "target_streams": ["solar_wind", "space_weather", "solar_activity"],
+        "summer_seen": 167,
+        "summer_events": 383,
+        "summer_expected": 145.1
+      },
+      {
+        "id": "blocks-people",
+        "title": "After a blockchain hiccup, people edit and publish in bursts",
+        "claim": "Wikipedia edits or news will do something unusual",
+        "source": "blockchain",
+        "target": "human_activity",
+        "target_streams": ["wikipedia_edits", "news"],
+        "summer_seen": 41,
+        "summer_events": 60,
+        "summer_expected": 34.3
+      }
+    ]
+  }
+}

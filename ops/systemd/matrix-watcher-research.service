@@ -11,7 +11,7 @@ ExecStart=%h/matrix-watcher-python.sh ops/run_steps.py -m src.analyzers.offline.
     -- -m src.analyzers.offline.lag_lab --days 120 --iterations 500 \
     -- -m src.analyzers.offline.ripe_baseline \
     -- -m src.analyzers.offline.prospective_multiscale \
-    -- -m src.analyzers.offline.pairwise_matrix --days 120 --iterations 400
+    -- -m src.analyzers.offline.pairwise_matrix --days 120 --iterations 5000
 StandardOutput=journal
 StandardError=journal
 Nice=15
