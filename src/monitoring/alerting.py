@@ -1,16 +1,15 @@
 """Alerting System for Matrix Watcher.
 
-Sends notifications via webhooks (Discord, Telegram, Slack).
+Sends notifications via webhooks (Discord, Telegram, Slack, ntfy).
 """
 
-import asyncio
 import hashlib
-import json
 import logging
 import time
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
+from urllib.parse import urlsplit
 
 import aiohttp
 
@@ -60,8 +59,22 @@ class Alert:
 class WebhookConfig:
     """Webhook configuration."""
     url: str
-    platform: str  # discord, telegram, slack
+    platform: str  # discord, telegram, slack, ntfy; anything else gets plain JSON
     enabled: bool = True
+
+
+def platform_of(url: str) -> str:
+    """Recognise the service from the webhook address."""
+    host = (urlsplit(url).hostname or "").lower()
+    for platform, suffixes in {
+        "discord": ("discord.com", "discordapp.com"),
+        "slack": ("hooks.slack.com",),
+        "telegram": ("api.telegram.org",),
+        "ntfy": ("ntfy.sh",),
+    }.items():
+        if any(host == suffix or host.endswith("." + suffix) for suffix in suffixes):
+            return platform
+    return "generic"
 
 
 class AlertingSystem:
@@ -178,18 +191,25 @@ class AlertingSystem:
                 
                 try:
                     payload = self._format_payload(alert, webhook.platform)
+                    url = webhook.url
+                    if webhook.platform == "ntfy":
+                        # JSON messages go to the server root and name the topic.
+                        parts = urlsplit(url)
+                        payload["topic"] = parts.path.strip("/")
+                        url = f"{parts.scheme}://{parts.netloc}/"
                     async with session.post(
-                        webhook.url,
+                        url,
                         json=payload,
                         timeout=aiohttp.ClientTimeout(total=10)
                     ) as response:
-                        if response.status in (200, 204):
+                        if 200 <= response.status < 300:
                             success = True
                             logger.info(f"Alert sent to {webhook.platform}: {alert.title}")
                         else:
                             logger.warning(f"Webhook returned {response.status}")
                 except Exception as e:
-                    logger.error(f"Failed to send to {webhook.platform}: {e}")
+                    # The address is a secret, and some errors quote it.
+                    logger.error(f"Failed to send to {webhook.platform}: {type(e).__name__}")
         
         return success
     
@@ -248,9 +268,14 @@ class AlertingSystem:
             }
         
         elif platform == "telegram":
-            # Telegram uses chat_id in URL, just send text
-            text = f"{emoji} *{alert.title}*\n\n{alert.message}\n\n_Type: {alert.alert_type.value} | Priority: {alert.priority.value}_"
-            return {"text": text, "parse_mode": "Markdown"}
+            # The chat is named in the address (?chat_id=...). Plain text: a feed
+            # name such as weather_grid is broken Markdown and would be refused.
+            return {"text": f"{emoji} {alert.title}\n\n{alert.message}"}
+        
+        elif platform == "ntfy":
+            levels = {AlertPriority.LOW: 2, AlertPriority.MEDIUM: 3,
+                      AlertPriority.HIGH: 4, AlertPriority.CRITICAL: 5}
+            return {"title": alert.title, "message": alert.message, "priority": levels[alert.priority]}
         
         else:
             # Generic JSON

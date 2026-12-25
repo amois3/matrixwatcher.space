@@ -6,8 +6,8 @@ This module defines the fundamental data structures used throughout the system:
 - Enums for status, priority, and event types
 """
 
-from dataclasses import dataclass, field, asdict
-from enum import Enum, auto
+from dataclasses import dataclass
+from enum import Enum
 from typing import Any
 import time
 

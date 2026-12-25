@@ -9,14 +9,21 @@ Follows Matrix Watcher philosophy:
 
 import logging
 import time
-import json
 import bisect
 from collections import deque, defaultdict
 from dataclasses import dataclass, asdict, field
 from typing import Any
 from pathlib import Path
 
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES, quantum_source
+from ...storage import daylog
+from ...storage.atomic import read_json, write_json
+
 logger = logging.getLogger(__name__)
+
+# Prices arrive every 2 s. One point per 20 s keeps more than 24 h in memory.
+PRICE_STEP_SECONDS = 20.0
+PRICE_MAX_GAP_SECONDS = 900.0
 
 
 # Categories for filtering notifications
@@ -256,10 +263,16 @@ class _PriceHistory:
         self.timestamps = [self.timestamps[i] for i in order]
         self.prices = [self.prices[i] for i in order]
 
-    def find_price_at_or_before(self, target_time: float) -> float | None:
-        """Latest price recorded at a time ``<= target_time``, or None."""
+    def find_price_at_or_before(self, target_time: float, max_gap: float | None = None) -> float | None:
+        """Latest price recorded at a time ``<= target_time``, or None.
+
+        ``max_gap`` rejects a price that is much older than the target, so an
+        outage cannot turn a two-day move into a "one hour" move.
+        """
         idx = bisect.bisect_right(self.timestamps, target_time)
         if idx == 0:
+            return None
+        if max_gap is not None and target_time - self.timestamps[idx - 1] > max_gap:
             return None
         return self.prices[idx - 1]
 
@@ -293,7 +306,7 @@ class HistoricalPatternTracker:
         
         # Price history for detecting pumps/dumps (sorted, O(log n) lookback)
         self._price_history: dict[str, _PriceHistory] = {
-            "btc": _PriceHistory(maxlen=10000),  # ~3 days at 30s intervals
+            "btc": _PriceHistory(maxlen=10000),  # ~55 h at one point per 20 s
             "eth": _PriceHistory(maxlen=10000),
         }
         
@@ -627,8 +640,7 @@ class HistoricalPatternTracker:
                 data[condition_key][event_type] = pattern_dict
         
         file_path = self.storage_path / "patterns.json"
-        with open(file_path, 'w') as f:
-            json.dump(data, f, indent=2)
+        write_json(file_path, data, backup=True, indent=2)
         
         # Save recent conditions for persistence across restarts
         conditions_data = []
@@ -644,18 +656,15 @@ class HistoricalPatternTracker:
             })
         
         conditions_file = self.storage_path / "recent_conditions.json"
-        with open(conditions_file, 'w') as f:
-            json.dump(conditions_data, f, indent=2)
+        write_json(conditions_file, conditions_data, backup=True, indent=2)
     
     def _load_patterns(self):
         """Load patterns from disk."""
         # Load patterns
         file_path = self.storage_path / "patterns.json"
-        if file_path.exists():
+        data = read_json(file_path)
+        if data:
             try:
-                with open(file_path, 'r') as f:
-                    data = json.load(f)
-                
                 for condition_key, patterns in data.items():
                     for event_type, pattern_dict in patterns.items():
                         # Replace None with inf when loading
@@ -669,11 +678,9 @@ class HistoricalPatternTracker:
         
         # Load recent conditions
         conditions_file = self.storage_path / "recent_conditions.json"
-        if conditions_file.exists():
+        conditions_data = read_json(conditions_file)
+        if conditions_data:
             try:
-                with open(conditions_file, 'r') as f:
-                    conditions_data = json.load(f)
-                
                 # Only load conditions from lookback window (72 hours)
                 current_time = time.time()
                 lookback = self.LOOKBACK_WINDOW_HOURS * 3600
@@ -700,49 +707,20 @@ class HistoricalPatternTracker:
     def _load_price_history(self):
         """Load recent price history from crypto logs for pump/dump detection."""
         try:
-            import json
-            from pathlib import Path
-            
-            crypto_dir = Path("logs/crypto")
-            if not crypto_dir.exists():
-                return
-            
-            # Load last 3 days of data
-            current_time = time.time()
-            lookback = 72 * 3600  # 72 hours
-            cutoff = current_time - lookback
-            
-            # Read last 3 log files
-            for log_file in sorted(crypto_dir.glob("*.jsonl"), reverse=True)[:3]:
-                try:
-                    with open(log_file, 'r') as f:
-                        for line in f:
-                            try:
-                                data = json.loads(line.strip())
-                                timestamp = data.get('timestamp', 0)
-                                
-                                if timestamp < cutoff:
-                                    continue
-                                
-                                pairs = data.get('pairs', [])
-                                
-                                # Extract BTC price
-                                for p in pairs:
-                                    if p.get('symbol') == 'BTCUSDT':
-                                        price = p.get('price', 0)
-                                        if price > 0:
-                                            self._price_history['btc'].append(timestamp, price)
-                                    elif p.get('symbol') == 'ETHUSDT':
-                                        price = p.get('price', 0)
-                                        if price > 0:
-                                            self._price_history['eth'].append(timestamp, price)
-                            except json.JSONDecodeError:
-                                continue
-                except Exception as e:
-                    logger.debug(f"Error reading {log_file}: {e}")
+            now = time.time()
+            symbols = {"BTCUSDT": "btc", "ETHUSDT": "eth"}
+            last_kept: dict[str, float] = {}
+            for data in daylog.iter_records(Path("logs/crypto"), now - 25 * 3600, now + 1):
+                timestamp = data["timestamp"]
+                for pair in data.get("pairs", []):
+                    coin = symbols.get(pair.get("symbol"))
+                    price = pair.get("price") or 0
+                    if (coin and price > 0
+                            and timestamp - last_kept.get(coin, 0) >= PRICE_STEP_SECONDS):
+                        self._price_history[coin].append(timestamp, price)
+                        last_kept[coin] = timestamp
 
-            # We walked daily files newest-first so segments arrive out of order.
-            # bisect requires non-decreasing timestamps, so sort once at the end.
+            # Day files can overlap by a few records; the lookup needs order.
             self._price_history['btc'].sort()
             self._price_history['eth'].sort()
 
@@ -813,7 +791,7 @@ class HistoricalPatternTracker:
     def _check_quantum_anomaly(self, data: dict, threshold: float) -> bool:
         """Check if quantum RNG anomaly occurred."""
         try:
-            if data.get('source') != 'anu_quantum' or 'randomness_score' not in data:
+            if quantum_source(data) not in VERIFIED_QUANTUM_SOURCES or 'randomness_score' not in data:
                 return False
             
             randomness = data.get('randomness_score', 1.0)
@@ -864,14 +842,16 @@ class HistoricalPatternTracker:
             # Record price in history
             coin_key = coin.lower()
             current_time = time.time()
-            self._price_history[coin_key].append(current_time, current_price)
+            history = self._price_history[coin_key]
+            if not history.timestamps or current_time - history.timestamps[-1] >= PRICE_STEP_SECONDS:
+                history.append(current_time, current_price)
 
             # Find price from N hours ago (O(log n) bisect on sorted timestamps;
             # exact same answer as the previous linear walk)
             lookback_seconds = hours * 3600
             target_time = current_time - lookback_seconds
 
-            old_price = self._price_history[coin_key].find_price_at_or_before(target_time)
+            old_price = history.find_price_at_or_before(target_time, PRICE_MAX_GAP_SECONDS)
 
             if old_price is None or old_price <= 0:
                 return False
@@ -903,14 +883,12 @@ class HistoricalPatternTracker:
             networks = data.get('networks', {})
             
             for network, net_data in networks.items():
-                block_time = net_data.get('block_time_seconds', 0)
-                expected = net_data.get('expected_block_time', 0)
-                
-                if expected > 0 and block_time > 0:
-                    # Anomaly if block time is 2x expected or more
-                    if block_time >= expected * 2:
-                        logger.info(f"⛓️ Blockchain anomaly: {network} block time {block_time}s (expected {expected}s)")
-                        return True
+                # The sensor flags intervals in the far tail of the expected
+                # distribution, using block times reported by the network.
+                if isinstance(net_data, dict) and net_data.get('interval_anomalous'):
+                    logger.info(f"⛓️ Blockchain anomaly: {network} block interval "
+                                f"{net_data.get('block_interval_sec')}s")
+                    return True
             
             return False
         except Exception as e:

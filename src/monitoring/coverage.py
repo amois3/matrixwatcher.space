@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from ..analyzers.online.cluster_detector import source_domain
+from ..storage import daylog
 
 
 SENSOR_MODES = {
@@ -21,41 +21,8 @@ SENSOR_MODES = {
 }
 
 
-def _last_json(path: Path) -> dict | None:
-    """Read a JSONL tail without loading an entire high-frequency day."""
-    try:
-        with path.open("rb") as stream:
-            stream.seek(0, 2)
-            size = stream.tell()
-            if not size:
-                return None
-            stream.seek(max(0, size - 65536))
-            lines = stream.read().splitlines()
-        for line in reversed(lines):
-            try:
-                value = json.loads(line)
-                if isinstance(value, dict):
-                    return value
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                continue
-    except OSError:
-        pass
-    return None
-
-
 def _latest_reading(logs: Path, sensor: str, now: float) -> dict | None:
-    directory = logs / sensor
-    if not directory.is_dir():
-        return None
-    today = datetime.fromtimestamp(now, tz=timezone.utc).date()
-    candidates = []
-    for day in (today, today - timedelta(days=1)):
-        candidates.extend(directory.glob(f"{day.isoformat()}*.jsonl"))
-    for path in sorted(candidates, key=lambda p: p.stat().st_mtime, reverse=True):
-        record = _last_json(path)
-        if record:
-            return record
-    return None
+    return daylog.latest_record(logs / sensor, now)
 
 
 def _issues(name: str, reading: dict) -> list[str]:
@@ -108,6 +75,8 @@ def get_coverage(logs: Path = Path("logs"), config_path: Path = Path("config.jso
         ts = record.get("timestamp") if record else None
         age = max(0, round(now - ts)) if isinstance(ts, (int, float)) else None
         issues = _issues(name, record) if record else []
+        if record and record.get("feeds_missing"):
+            issues.append("Missing: " + ", ".join(map(str, record["feeds_missing"])))
         if not enabled:
             status = "disabled"
         elif age is None:

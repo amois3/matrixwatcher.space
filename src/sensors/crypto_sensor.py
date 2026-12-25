@@ -3,6 +3,7 @@
 Collects cryptocurrency market data from Binance API.
 """
 
+import asyncio
 import logging
 import time
 from typing import Any
@@ -16,7 +17,7 @@ from ..core.event_bus import EventBus
 logger = logging.getLogger(__name__)
 
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT"]
-BINANCE_API_BASE = "https://api.binance.com/api/v3"
+BINANCE_HOSTS = ("https://api.binance.com", "https://data-api.binance.vision")
 
 
 class CryptoSensor(BaseSensor):
@@ -59,6 +60,8 @@ class CryptoSensor(BaseSensor):
         
         # Track last prices for delta calculation
         self._last_prices: dict[str, float] = {}
+        
+        self._host = BINANCE_HOSTS[0]
         
         # Rate limiting
         self._backoff_until: float = 0
@@ -120,6 +123,30 @@ class CryptoSensor(BaseSensor):
         
         return SensorReading.create(self.name, data)
     
+    async def _get_json(self, session: aiohttp.ClientSession, path: str, symbol: str) -> dict[str, Any] | None:
+        """Ask the working Binance host first, then the other one.
+
+        Both serve the same spot market. ``data-api`` is Binance's own mirror
+        for public market data.
+        """
+        for host in sorted(BINANCE_HOSTS, key=lambda item: item != self._host):
+            try:
+                async with session.get(
+                    f"{host}/api/v3/{path}", params={"symbol": symbol},
+                    timeout=aiohttp.ClientTimeout(total=10),
+                ) as response:
+                    if response.status in (418, 429):
+                        self._handle_rate_limit()
+                        return None
+                    if response.status == 200:
+                        self._host = host
+                        return await response.json()
+                    problem = f"HTTP {response.status}"
+            except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+                problem = type(error).__name__
+            logger.warning("Binance %s failed on %s: %s", path, host, problem)
+        return None
+    
     async def _collect_pair(
         self, 
         session: aiohttp.ClientSession, 
@@ -135,27 +162,10 @@ class CryptoSensor(BaseSensor):
             Pair data dictionary or None on error
         """
         try:
-            # Get ticker data
-            ticker_url = f"{BINANCE_API_BASE}/ticker/24hr?symbol={symbol}"
-            book_url = f"{BINANCE_API_BASE}/ticker/bookTicker?symbol={symbol}"
-            
-            async with session.get(ticker_url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == 429:
-                    self._handle_rate_limit()
-                    return None
-                if resp.status != 200:
-                    logger.warning(f"Binance ticker API returned {resp.status}")
-                    return None
-                ticker = await resp.json()
-            
-            async with session.get(book_url, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                if resp.status == 429:
-                    self._handle_rate_limit()
-                    return None
-                if resp.status != 200:
-                    logger.warning(f"Binance book API returned {resp.status}")
-                    return None
-                book = await resp.json()
+            ticker = await self._get_json(session, "ticker/24hr", symbol)
+            book = await self._get_json(session, "ticker/bookTicker", symbol) if ticker else None
+            if not ticker or not book:
+                return None
             
             price = float(ticker["lastPrice"])
             best_bid = float(book["bidPrice"])

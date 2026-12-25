@@ -134,7 +134,7 @@ def test_schedule_aware_preserves_two_locked_sources():
 def test_schedule_aware_null_strips_scheduling_artefact():
     """If the apparent excess L3+ is *purely* scheduling, the schedule-aware
     null should reproduce it and the test should NOT flag a signal."""
-    from src.analyzers.offline.shuffle_test import run_shuffle_test, SENSOR_PERIODS
+    from src.analyzers.offline.shuffle_test import run_shuffle_test
 
     # Two sources both polled every 300s, perfectly synchronised.
     # circular-shift null treats them as independent -> looks like signal;

@@ -5,7 +5,6 @@ Monitors global seismic activity for anomalies and correlations.
 
 import logging
 import time
-from typing import Any
 import aiohttp
 
 from .base import BaseSensor, SensorConfig
@@ -57,6 +56,10 @@ class EarthquakeSensor(BaseSensor):
                     props = feature.get("properties", {})
                     coords = feature.get("geometry", {}).get("coordinates", [])
                     
+                    # The feed also lists explosions, quarry blasts and
+                    # ice quakes; they are not tectonic events.
+                    if props.get("type", "earthquake") != "earthquake":
+                        continue
                     mag = props.get("mag")
                     if mag is None or mag < self.min_magnitude:
                         continue

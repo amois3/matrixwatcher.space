@@ -6,9 +6,9 @@ Matrix Watcher is an open observation experiment. It records public measurements
 
 The public site has dedicated, crawlable pages for the [project overview](https://matrixwatcher.space/about/), [methodology](https://matrixwatcher.space/methodology/), [data sources](https://matrixwatcher.space/data-sources/) and [research status](https://matrixwatcher.space/research/). The XML sitemap lists canonical HTML pages, and `robots.txt` permits search and assistant crawlers to read them while excluding internal JSON APIs. `/llms.txt` is a compact orientation file for systems that choose to use it; it is not a ranking shortcut or a guarantee of AI citations.
 
-The three-part status strip beneath the site's introduction updates from the UTC daily digest and live coverage, the frozen future coincidence screen, and the published future-data signal list. It distinguishes a recorded 30-second coincidence from a tested result. A missing digest or coverage report is shown as unknown, never as a quiet day. The future screen publishes no interim significance test. After its 2027-01-23 UTC endpoint, the strip points to the report for coverage and control review; even a low adjusted p-value remains exploratory and needs independent replication. Scientific claims and this README change only after that review, not automatically when an event or p-value appears.
+The line under the site's title reports the published findings, the exploratory screen, feeds that are down and the progress of the frozen study. Missing data are shown as missing, never as a quiet day. The future screen publishes no interim significance test. After its 2027-01-23 UTC endpoint the report needs a coverage and control review; even a low adjusted p-value remains exploratory and needs independent replication. Scientific claims and this README change only after that review, not automatically when an event or p-value appears.
 
-Visitors can opt into **PWA Web Push** from the introduction. Research notifications are sent when a frozen future-study endpoint report becomes available for review, when a future-data-tested signal is newly published in the public signal panel, or when an independently replicated finding is manually published. The separate 30-second coincidence notification option is off by default; every such message explicitly calls the event an observation, not a discovery. A two-minute systemd timer polls published reports and observations, keeps per-browser delivery receipts in a private SQLite file, retries transient delivery failures and removes expired subscriptions. A browser test button checks the subscription. The private VAPID key and subscription endpoints live under `logs/push/`, outside Git; they must survive deploys and be backed up privately. Notifications require explicit browser permission and device support; delivery is best effort, so the status strip and Discovery Workbench remain the authoritative public record. On iOS/iPadOS, users must add the site to the Home Screen before opting in. Unsubscribing removes that browser's server record.
+Visitors can opt into **PWA Web Push** with the Alerts button. Research notifications are sent when a frozen future-study endpoint report becomes available for review, when a future-data-tested signal is newly published in the public signal panel, or when an independently replicated finding is manually published. The separate 30-second coincidence notification option is off by default; every such message explicitly calls the event an observation, not a discovery. A two-minute systemd timer polls published reports and observations, keeps per-browser delivery receipts in a private SQLite file, retries transient delivery failures and removes expired subscriptions. A browser test button checks the subscription. The private VAPID key and subscription endpoints live under `logs/push/`, outside Git; they must survive deploys and be backed up privately. Notifications require explicit browser permission and device support; delivery is best effort, so the site and its API remain the authoritative public record. On iOS/iPadOS, users must add the site to the Home Screen before opting in. Unsubscribing removes that browser's server record.
 
 The [public findings registry](research/findings.json) starts empty. It is an **editorial gate**, never written by anomaly detectors, p-value calculations or the push dispatcher. To publish a finding, review source and pipeline coverage, the frozen analysis and all timing controls, then document an independent replication. A reviewed change to the registry must provide a stable `id`, clear `title`, `status: "independently_replicated"`, UTC `published_at` Unix seconds, and HTTPS `report_url` and `replication_url`; update this README and the site's introduction at the same time. The [registry API](https://matrixwatcher.space/api/research/findings) feeds the site's scientific-conclusion strip. Publishing an entry then sends one research push to existing opted-in browsers. A promising endpoint report alone never enters the registry.
 
@@ -20,7 +20,7 @@ The live configuration monitors **16 sources**: 11 can produce anomaly events, o
 | --- | --- | --- |
 | Crypto | Binance BTC and ETH market data | Anomaly / markets |
 | Blockchain | Block timing from public nodes | Anomaly / blockchain |
-| Quantum RNG | ANU hardware random samples, only when ANU responds | Anomaly / quantum |
+| Quantum RNG | Hardware random samples from LFDR (ID Quantique) or ANU; every sample names its device | Anomaly / quantum |
 | Space weather | NOAA geomagnetic Kp and related values | Anomaly / heliophysics |
 | Solar wind | NOAA speed, density and interplanetary magnetic field | Anomaly / heliophysics |
 | Solar activity | NOAA radio flux, X-rays and protons | Anomaly / heliophysics |
@@ -35,7 +35,7 @@ The live configuration monitors **16 sources**: 11 can produce anomaly events, o
 | Weather Grid | Six-city [Open-Meteo model](https://open-meteo.com/en/docs) estimates | Context / atmosphere |
 | Global Stations | Physical airport [METAR observations](https://aviationweather.gov/data/api/) in six world regions | Context / atmosphere |
 
-Blockchain readings keep the provider, source block time and collection time separately. Aggregate fallback APIs can report a block height without the time of that block; those readings remain visible as partial coverage and are excluded from block-interval detection. Bitcoin's optional full-block details are fetched only when the head changes, so a slow detail endpoint cannot discard a valid block-time observation. Bitcoin difficulty is read from the provider when available; otherwise it is derived from compact `bits` and labeled as derived. The coverage panel also reports observed poll coverage and complete-reading coverage since the collector started, once enough expected polls have elapsed.
+Each network has several independent providers. When one fails, the next is asked and the failed one rests for a growing time. Blockchain readings keep the provider, source block time and collection time separately. Aggregate fallback APIs can report a block height without the time of that block; those readings remain visible as partial coverage and are excluded from block-interval detection. Bitcoin's optional full-block details are fetched only when the head changes, so a slow detail endpoint cannot discard a valid block-time observation. Bitcoin difficulty is read from the provider when available; otherwise it is derived from compact `bits` and labeled as derived. The coverage panel also reports observed poll coverage and complete-reading coverage since the collector started, once enough expected polls have elapsed.
 
 The model grid covers New York, Riga, São Paulo, Cape Town, Tokyo and Sydney. The physical station panel uses nearby airports KJFK, EVRA, SBGR, FACT, RJTT and YSSY. The METAR feed makes one batch request every ten minutes. It stores each source observation time and raw report, validates station identity, location, age and values, and shows missing or stale reports. A repeated poll of one METAR is still one observation. An airport altimeter setting is not the same measurement as model surface pressure, and airport locations differ from city centres. These weather context feeds are **not** six extra anomaly votes.
 
@@ -48,7 +48,7 @@ To study spatial seismic risk honestly, a new protocol would first fix regions, 
 ## From a reading to a finding
 
 1. The collector polls or streams enabled sources and stores timestamped raw JSONL readings. [Coverage](https://matrixwatcher.space/api/coverage) combines raw-reading freshness with the collector's current health endpoint and poll counts since collector restart; a newly failed poll is shown even if an older saved reading is still fresh. Low observed poll coverage, incomplete readings and recently unqueued events are marked for review. If collector health cannot be reached, its status is marked unavailable. Newly stored anomalies keep separate `source_event_at`, `published_at`, `observed_at` and `detected_at` fields. Unknown upstream times remain null. An earthquake's USGS origin is an event time; a volcano feed's weekly date is a publication time, not eruption onset. The legacy `timestamp` is retained for older analyses, not silently rewritten. The dashboard's online indicator only shows that its API answered; use the coverage panel to judge the measurements.
-2. The live `HybridDetector` uses rolling robust deviations where appropriate and explicit thresholds for named physical events. USGS earthquakes are identified individually, news bursts count newly seen headlines, and a genuine ANU sample is required for the quantum stream. Cached or substitute data do not become quantum or weather anomalies.
+2. The live `HybridDetector` uses rolling robust deviations where appropriate and explicit thresholds for named physical events. USGS earthquakes are identified individually, news bursts count newly seen headlines, and a sample from verified quantum hardware (LFDR or ANU) is required for the quantum stream. Cached or substitute data do not become quantum or weather anomalies.
 3. The live cluster detector groups anomalies within **30 seconds** and counts distinct domains. Solar activity, solar wind and geomagnetic Kp count as one heliophysics domain; news and Wikipedia share human activity. The level describes the number of domains observed in a time window. It is **not** a p-value, a proof of causation, or a calibrated probability.
 4. The daily **Evidence Lab** also examines distinct three-domain episodes within 30 seconds, 5 minutes and 15 minutes. It compares them with within-month whole-day shifts of domain event trains and adjusts across those three windows. The historical analysis is exploratory because the method was refined after seeing historical data. [Current report](https://matrixwatcher.space/api/evidence).
 5. The **Observation Atlas** audits the previous 30 complete UTC days of raw records. Its selectable 30-second, 5-minute, 15-minute and 1-hour durations estimate when a hypothetical event could overlap a usable poll or stream interval. They do not measure detector power, joint multi-source availability or upstream reporting delay. The **Lag Lab** compares six predeclared directed pairs at two lag bands against a shifted-time control and adjusts all twelve comparisons. A solar-wind → geomagnetic pair is a known-physics check, not a new discovery. [Atlas](https://matrixwatcher.space/api/research/quality) · [Lag Lab](https://matrixwatcher.space/api/research/lags).
@@ -72,10 +72,12 @@ Historical production data were not retroactively made complete by fixing the co
 
 ## Run locally
 
+Python 3.12 or newer is required.
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp config.example.json config.json
 python -m pytest tests -q
 python main.py
@@ -83,9 +85,27 @@ python main.py
 python run_pwa.py
 ```
 
-Collector health is at `http://localhost:8080/health`; the dashboard is at `http://localhost:5555/`. Set `MATRIX_WATCHER_HEALTH_PORT` to change the collector health port. Inspect `/api/coverage` and source access before reading a quiet dashboard as a null result. Production uses the user-level units in [`ops/systemd/`](ops/systemd/), including the collector, PWA watchdog, evidence timer and research timer. Service output is in the systemd journal. The code is public; production observation logs are not bundled with this repository.
+The dashboard is at `http://localhost:5555/`, the collector's health at `http://localhost:8080/health`. Both listen on this machine only; `MATRIX_WATCHER_WEB_HOST`, `MATRIX_WATCHER_WEB_PORT`, `MATRIX_WATCHER_HEALTH_HOST` and `MATRIX_WATCHER_HEALTH_PORT` change that. The weekly model tests and the storm forecast also need `requirements-ml.txt`. Inspect `/api/coverage` and source access before reading a quiet dashboard as a null result. Production observation logs are not bundled with this repository.
 
-Before enabling push delivery, install the Python dependencies, run `python -m src.monitoring.web_push init` once from the project directory, then install and enable `ops/systemd/matrix-watcher-push.service` and `.timer` as user units. `GET /api/push/config` should return `enabled: true`. Keep `logs/push/vapid-private.pem` (mode 0600) stable; rotating it invalidates browser subscriptions. The push dispatcher sends only after a visitor explicitly subscribes. The endpoint report alert is a request for human review, not an automatic finding.
+## Run in production
+
+The units in [`ops/systemd/`](ops/systemd/) are user units and expect the project in `~/matrix-watcher`. `ops/install_units.sh` installs or updates them, keeps the previous versions and creates the private settings file `~/.config/matrix-watcher.env` ([example](ops/matrix-watcher.env.example)).
+
+| Unit | What it does |
+| --- | --- |
+| `main` | Collector and live detection |
+| `watchdog` | Web server; restarted when it stops answering |
+| `forecast`, `push` | Every two minutes: storm forecast and scoring, notifications |
+| `health` | Every ten minutes: feeds, pipeline, reports, disk, backup; reports problems to the webhook |
+| `backup` | Daily: compressed logs, settings, models and push keys in `~/matrix-watcher-backup`, optionally to an rclone remote |
+| `evidence`, `research` | Daily reports |
+| `ml` | Weekly: dataset export, model tests, forecast training, publication on Hugging Face when `HF_TOKEN` is set |
+
+`./status.sh` shows all of it at once. `python -m src.monitoring.data_health --test` sends a test alert. A backup on the same disk does not survive a dead disk, and an alert cannot leave a dead server: set `MATRIX_WATCHER_BACKUP_REMOTE` and `MATRIX_WATCHER_HEARTBEAT_URL` for these two cases.
+
+Log files are named by UTC day. Files written before 25 December 2026 were named by the server's local day; every reader selects records by their own time stamp, so both kinds work.
+
+Before enabling push delivery, install the Python dependencies, run `python -m src.monitoring.web_push init` once from the project directory. `GET /api/push/config` should return `enabled: true`. Keep `logs/push/vapid-private.pem` (mode 0600) stable; rotating it invalidates browser subscriptions. The push dispatcher sends only after a visitor explicitly subscribes. The endpoint report alert is a request for human review, not an automatic finding.
 
 For an offline analysis without overwriting live logs:
 
@@ -96,9 +116,13 @@ python -m src.analyzers.offline.quality_atlas --logs logs --out /tmp/matrix-watc
 python -m src.analyzers.offline.lag_lab --logs logs/anomalies --out /tmp/matrix-watcher-lags.json --days 120 --iterations 500
 ```
 
+## Changes during the frozen studies
+
+Repairs made while a frozen study is running, and their effect on it, are listed in [research/deviations.md](research/deviations.md).
+
 ## Scientific limits
 
-- An empty result is informative only to the extent that source coverage, sampling opportunity and detector sensitivity are known. ANU's public endpoint can fail; other entropy must not be labelled quantum. Wikimedia replay is bounded to ten minutes, and longer gaps are marked incomplete.
+- An empty result is informative only to the extent that source coverage, sampling opportunity and detector sensitivity are known. Public quantum endpoints can fail; other entropy must not be labelled quantum. Wikimedia replay is bounded to ten minutes, and longer gaps are marked incomplete.
 - Reporting times differ by source. USGS earthquake origin time and collector detection time are different clocks. The forecast diary uses collector detection time so a late report cannot create a forecast in the past.
 - Blockchain aggregate fallbacks do not provide per-block event times or transaction counts. Those values stay unknown and cannot enter block-interval detection; a fresh collector timestamp does not make them a source-timed block observation.
 - The new observation-time screen starts with newly timestamped future records. Its daily coverage gate and whole-day timing control reduce known biases but cannot establish physical simultaneity or causation. Its thresholds were fixed before its first eligible day; changing them creates a new version and future start.

@@ -4,15 +4,13 @@ Real-time anomaly detection using z-score on sliding windows.
 """
 
 import logging
-import math
 import statistics
 from collections import deque
 from dataclasses import dataclass
 from typing import Any
 
-from ...core.types import Event, EventType, AnomalyEvent
+from ...core.types import Event, AnomalyEvent
 from ...core.event_bus import EventBus
-from ...utils.statistics import z_score, sliding_window_stats
 
 logger = logging.getLogger(__name__)
 
@@ -329,6 +327,24 @@ class OnlineAnomalyDetector:
         if len(w) < max(self.min_obs, self.max_points // 2) or not w or (ts - w[-1][0]) >= min_step:
             w.append((ts, value))
         return fired
+
+    def state(self) -> dict:
+        """Everything a restarted process needs to continue unchanged."""
+        return {
+            "windows": {key: [list(item) for item in window] for key, window in self._win.items()},
+            "prices": {key: [list(item) for item in window] for key, window in self._price_hist.items()},
+            "latched": {key: value for key, value in self._latched.items() if value},
+        }
+
+    def load_state(self, state: dict, now: float) -> None:
+        """Restore ``state()``. Points outside the time window are left out."""
+        for key, items in (state.get("windows") or {}).items():
+            cutoff = now - self._cfg.get(key, (self.window_seconds, self.k))[0]
+            self._win[key] = deque(((float(ts), float(v)) for ts, v in items if cutoff <= ts <= now),
+                                   maxlen=self.max_points)
+        for key, items in (state.get("prices") or {}).items():
+            self._price_hist[key] = deque((float(ts), float(v)) for ts, v in items if ts <= now)
+        self._latched.update({key: True for key, value in (state.get("latched") or {}).items() if value})
 
     def get_window_stats(self, param: str) -> dict | None:
         w = self._win.get(param)

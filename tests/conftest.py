@@ -2,7 +2,7 @@
 
 import pytest
 from hypothesis import strategies as st
-from datetime import datetime, date
+from datetime import date
 import tempfile
 import os
 
@@ -218,3 +218,13 @@ def sample_anomaly_records():
         {"timestamp": base_time + 10.0, "parameter": "random_pvalue", "sensor_source": "random", "z_score": 6.1},
         {"timestamp": base_time + 11.0, "parameter": "block_interval", "sensor_source": "blockchain", "z_score": 4.2},
     ]
+
+
+@pytest.fixture(autouse=True)
+def _fresh_web_cache():
+    """The web API shares answers for a few seconds; tests must not."""
+    import sys
+    yield
+    api = sys.modules.get("web.api")
+    if api is not None:
+        api.shared.clear()

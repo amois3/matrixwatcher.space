@@ -20,7 +20,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ..online.cluster_detector import source_domain
+from ...storage.atomic import write_json
 from .evidence import DETECTOR_EPOCH, _holm_adjust, domain_events, verified_quantum_times
 from .lag_lab import EPISODE_GAP, match_count, shifted_days, source_episodes
 from .shuffle_test import load_anomalies_from_logs
@@ -199,14 +199,11 @@ def main() -> None:
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--iterations", type=int, default=400)
     args = parser.parse_args()
-    records = load_anomalies_from_logs(args.logs, args.days)
+    records = load_anomalies_from_logs(args.logs, args.days + 2)
     verified = verified_quantum_times(args.logs.parent, args.days)
     after = max(DETECTOR_EPOCH, time.time() - args.days * 86400)
     report = analyze_matrix(records, after=after, verified_quantum=verified, iterations=args.iterations)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    tmp = args.out.with_suffix(".tmp")
-    tmp.write_text(json.dumps(report, separators=(",", ":")))
-    tmp.replace(args.out)
+    write_json(args.out, report, separators=(",", ":"))
     print(json.dumps({
         "domains": report["episodes_by_domain"],
         "calibration": report["calibration"],

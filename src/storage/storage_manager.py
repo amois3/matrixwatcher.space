@@ -13,12 +13,14 @@ from typing import Any
 
 import pandas as pd
 
-from .base import StorageBackend, StorageError
+from .base import StorageError
 from .jsonl_storage import JSONLStorage
 from .parquet_export import ParquetExporter
 from ..core.types import Event, SensorReading
 
 logger = logging.getLogger(__name__)
+
+MAX_BUFFERED_RECORDS = 20000
 
 
 class StorageManager:
@@ -76,7 +78,8 @@ class StorageManager:
             "buffered": 0,
             "flushed": 0,
             "retries": 0,
-            "failures": 0
+            "failures": 0,
+            "dropped": 0
         }
     
     def write_record(self, sensor_name: str, record: dict[str, Any]) -> None:
@@ -179,7 +182,13 @@ class StorageManager:
                     time.sleep(self.retry_delay * (attempt + 1))
                 else:
                     # Put records back in buffer
-                    self._buffers[sensor_name].extend(records)
+                    # Older records stay in front, and a long outage of the
+                    # disk must not exhaust memory as well.
+                    buffer = self._buffers[sensor_name]
+                    buffer.extendleft(reversed(records))
+                    while len(buffer) > MAX_BUFFERED_RECORDS:
+                        buffer.popleft()
+                        self._stats["dropped"] += 1
                     self._stats["failures"] += 1
                     logger.error(f"Failed to write {len(records)} records for {sensor_name}")
                     raise

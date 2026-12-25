@@ -5,13 +5,11 @@ Handles loading, validation, saving, and hot-reloading of configuration.
 
 import json
 import logging
-import os
 import threading
-import time
 from pathlib import Path
 from typing import Any, Callable
 
-from .schema import Config, SensorConfig, StorageConfig, AnalysisConfig, AlertingConfig
+from .schema import Config, SensorConfig
 
 logger = logging.getLogger(__name__)
 
@@ -66,39 +64,25 @@ class ConfigManager:
         config_path = Path(path) if path else self.config_path
         
         with self._lock:
-            if not config_path.exists():
-                logger.warning(f"Config file not found: {config_path}, creating default")
-                self.save_default(str(config_path))
-                return self.config
-            
+            # Never fall back to built-in defaults: they enable other sensors
+            # than the configured ones, and the wrong data would look healthy.
             try:
-                with open(config_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                
-                self._validation_errors = self.validate(data)
-                if self._validation_errors:
-                    for error in self._validation_errors:
-                        logger.warning(f"Config validation: {error}")
-                
-                self.config = Config.from_dict(data)
-                self._last_modified = config_path.stat().st_mtime
-                logger.info(f"Configuration loaded from {config_path}")
-                
-            except json.JSONDecodeError as e:
-                logger.error(f"Invalid JSON in config file: {e}")
-                self._validation_errors = [
-                    ConfigValidationError("", f"Invalid JSON: {e}")
-                ]
-                # Keep existing config or use default
-                if self.config is None:
-                    self.config = Config.default()
-            except Exception as e:
-                logger.error(f"Error loading config: {e}")
-                self._validation_errors = [
-                    ConfigValidationError("", f"Load error: {e}")
-                ]
-                if self.config is None:
-                    self.config = Config.default()
+                data = json.loads(config_path.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                raise FileNotFoundError(
+                    f"{config_path} is missing. Copy config.example.json and adjust it.") from None
+            except json.JSONDecodeError as error:
+                raise ValueError(f"{config_path} is not valid JSON: {error}") from error
+            if not isinstance(data, dict):
+                raise ValueError(f"{config_path} must contain a JSON object")
+            
+            self._validation_errors = self.validate(data)
+            for error in self._validation_errors:
+                logger.warning(f"Config validation: {error}")
+            
+            self.config = Config.from_dict(data)
+            self._last_modified = config_path.stat().st_mtime
+            logger.info(f"Configuration loaded from {config_path}")
         
         return self.config
     
@@ -163,9 +147,9 @@ class ConfigManager:
                 errors.append(ConfigValidationError(
                     f"{path}.interval_seconds", "must be a number", val
                 ))
-            elif val < 0.1 or val > 3600:
+            elif val < 0.1 or val > 86400:
                 errors.append(ConfigValidationError(
-                    f"{path}.interval_seconds", "must be between 0.1 and 3600", val
+                    f"{path}.interval_seconds", "must be between 0.1 and 86400", val
                 ))
         
         if "priority" in data:

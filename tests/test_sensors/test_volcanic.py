@@ -1,5 +1,7 @@
 """Tests for the volcanic activity RSS parser — no network."""
 
+import pytest
+
 from src.sensors.volcanic_activity_sensor import parse_volcano_feed
 
 
@@ -46,10 +48,10 @@ def test_parse_volcano_feed_pubdate_unix():
     assert abs(s["feed_pub_date_unix"] - expected) < 5.0
 
 
-def test_parse_volcano_feed_garbage_returns_empty_summary():
-    s = parse_volcano_feed("not xml at all")
-    assert s["active_count"] == 0
-    assert s["volcanoes"] == []
+def test_parse_volcano_feed_garbage_is_an_error_not_a_quiet_week():
+    for text in ("not xml at all", '<?xml version="1.0"?><html/>'):
+        with pytest.raises(ValueError):
+            parse_volcano_feed(text)
 
 
 def test_parse_volcano_feed_empty_channel():

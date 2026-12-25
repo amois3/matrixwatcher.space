@@ -17,7 +17,7 @@ import json
 import math
 import statistics
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +27,9 @@ from src.analyzers.offline.evidence import DETECTOR_EPOCH, is_wikipedia_zero_dro
 from src.analyzers.offline.quality_atlas import scan_day
 from src.analyzers.online.cluster_detector import source_domain
 from src.sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from src.storage import daylog
+
+FIRST_DAY = date(2026, 6, 1)
 
 
 def _finite(val) -> float | None:
@@ -56,6 +59,13 @@ def _get_btc_eth(rec: dict) -> tuple[float | None, float | None]:
     return btc, eth
 
 
+def month_bounds(month: str) -> tuple[float, float]:
+    """UTC start and end of a YYYY-MM month."""
+    first = datetime.strptime(month, "%Y-%m").replace(tzinfo=timezone.utc)
+    following = first.replace(year=first.year + first.month // 12, month=first.month % 12 + 1)
+    return first.timestamp(), following.timestamp()
+
+
 def export_month_5m(logs: Path, month: str) -> pd.DataFrame:
     """Aggregate all 7 domains into 300-second UTC buckets for one YYYY-MM month."""
     buckets: dict[int, dict[str, list]] = defaultdict(lambda: defaultdict(list))
@@ -67,17 +77,10 @@ def export_month_5m(logs: Path, month: str) -> pd.DataFrame:
             b = int(ts // 300) * 300
             buckets[b][key].append(v)
 
+    first, following = month_bounds(month)
+
     def iter_month(sensor: str):
-        for path in sorted((logs / sensor).glob(f"{month}-*.jsonl")):
-            try:
-                with path.open(encoding="utf-8") as fh:
-                    for line in fh:
-                        try:
-                            yield json.loads(line)
-                        except json.JSONDecodeError:
-                            continue
-            except OSError:
-                continue
+        return daylog.iter_records(logs / sensor, first, following)
 
     # 1. Crypto (2s ticks -> 5m close & realized volatility)
     crypto_prices: dict[int, list[tuple[float, float | None, float | None]]] = defaultdict(list)
@@ -257,43 +260,36 @@ def export_month_5m(logs: Path, month: str) -> pd.DataFrame:
 def export_anomalies(logs: Path) -> pd.DataFrame:
     verified_q = verified_quantum_times(logs, days=400)
     rows = []
-    for path in sorted((logs / "anomalies").glob("*.jsonl")):
-        try:
-            for line in path.open(encoding="utf-8"):
-                try:
-                    rec = json.loads(line)
-                except json.JSONDecodeError:
+    for path in daylog.all_files(logs / "anomalies"):
+        for rec in daylog.iter_file(path):
+            if "cluster" in rec or is_wikipedia_zero_dropout(rec):
+                continue
+            ts = _finite(rec.get("timestamp"))
+            src = rec.get("sensor_source")
+            if ts is None or ts < DETECTOR_EPOCH or not src or src == "wikimedia_edits":
+                continue
+            meta = rec.get("metadata") or {}
+            if src == "quantum_rng":
+                msrc = meta.get("measurement_source")
+                if msrc not in VERIFIED_QUANTUM_SOURCES and ts not in verified_q:
                     continue
-                if "cluster" in rec or is_wikipedia_zero_dropout(rec):
-                    continue
-                ts = _finite(rec.get("timestamp"))
-                src = rec.get("sensor_source")
-                if ts is None or ts < DETECTOR_EPOCH or not src or src == "wikimedia_edits":
-                    continue
-                meta = rec.get("metadata") or {}
-                if src == "quantum_rng":
-                    msrc = meta.get("measurement_source")
-                    if msrc not in VERIFIED_QUANTUM_SOURCES and ts not in verified_q:
-                        continue
-                    q_prov = msrc if msrc in VERIFIED_QUANTUM_SOURCES else "anu_quantum"
-                else:
-                    q_prov = None
-                rows.append({
-                    "timestamp_utc": ts,
-                    "observed_at_utc": _finite(rec.get("observed_at")),
-                    "source_event_at_utc": _finite(rec.get("source_event_at")),
-                    "datetime_utc": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
-                    "domain": source_domain(src),
-                    "sensor_source": src,
-                    "parameter": rec.get("parameter"),
-                    "value": _finite(rec.get("value")),
-                    "z_score": _finite(rec.get("z_score")),
-                    "severity": meta.get("severity"),
-                    "detection_method": meta.get("detection_method"),
-                    "quantum_provenance": q_prov,
-                })
-        except OSError:
-            continue
+                q_prov = msrc if msrc in VERIFIED_QUANTUM_SOURCES else "anu_quantum"
+            else:
+                q_prov = None
+            rows.append({
+                "timestamp_utc": ts,
+                "observed_at_utc": _finite(rec.get("observed_at")),
+                "source_event_at_utc": _finite(rec.get("source_event_at")),
+                "datetime_utc": datetime.fromtimestamp(ts, tz=timezone.utc).isoformat(),
+                "domain": source_domain(src),
+                "sensor_source": src,
+                "parameter": rec.get("parameter"),
+                "value": _finite(rec.get("value")),
+                "z_score": _finite(rec.get("z_score")),
+                "severity": meta.get("severity"),
+                "detection_method": meta.get("detection_method"),
+                "quantum_provenance": q_prov,
+            })
     return pd.DataFrame(rows)
 
 
@@ -307,16 +303,12 @@ def export_coverage(logs: Path, config_path: Path) -> pd.DataFrame:
         sdir = logs / sensor
         if not sdir.exists():
             continue
-        for path in sorted(sdir.glob("2026-*.jsonl")):
-            try:
-                dt = datetime.strptime(path.stem, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            except ValueError:
+        for day in sorted({daylog.file_key(path)[0] for path in daylog.all_files(sdir)}):
+            if day < FIRST_DAY:
                 continue
-            if dt.month < 6:
-                continue
-            row = scan_day(path, sensor, interval, dt.timestamp())
+            row = scan_day(sdir / f"{day.isoformat()}.jsonl", sensor, interval, daylog.day_start(day))
             rows.append({
-                "date_utc": path.stem,
+                "date_utc": day.isoformat(),
                 "sensor": sensor,
                 "domain": source_domain(sensor),
                 "interval_seconds": interval,
@@ -443,17 +435,18 @@ def main() -> None:
 
     # Discover all months >= start_month in crypto/anomalies
     months = sorted({
-        p.stem[:7]
-        for p in (args.logs / "anomalies").glob("2026-*.jsonl")
-        if p.stem[:7] >= args.start_month
+        month for month in (daylog.file_key(path)[0].strftime("%Y-%m")
+                            for path in daylog.all_files(args.logs / "anomalies"))
+        if month >= args.start_month
     })
     print(f"Exporting months: {months}")
 
-    current_month = datetime.now(timezone.utc).strftime("%Y-%m")
     all_5m_parts = []
     for month in months:
         dest = out / "aligned_5m" / f"{month}.parquet"
-        if dest.exists() and month < current_month and not args.force:
+        if dest.exists() and not args.force and dest.stat().st_mtime > month_bounds(month)[1] + 86400:
+            # Written after the month ended, so it holds the whole month. An
+            # older file was exported while the month was still running.
             df_m = pd.read_parquet(dest)
             print(f"  aligned_5m/{month}.parquet: cached ({len(df_m):,} rows)")
             all_5m_parts.append(df_m)

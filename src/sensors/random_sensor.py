@@ -15,7 +15,6 @@ from scipy import stats
 from .base import BaseSensor, SensorConfig
 from ..core.types import SensorReading
 from ..core.event_bus import EventBus
-from ..utils.statistics import chi_square_test
 
 logger = logging.getLogger(__name__)
 

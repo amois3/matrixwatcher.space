@@ -18,12 +18,12 @@ Combines two honest detection strategies, each applied where it is correct:
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
 from ...core.types import Event, AnomalyEvent
-from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES, quantum_source
+from ...storage import daylog
 from ...core.event_bus import EventBus
 from .anomaly_detector import OnlineAnomalyDetector
 from .threshold_detector import ThresholdDetector
@@ -81,19 +81,12 @@ class HybridDetector:
             return
         # The USGS feed covers one hour; two recent daily files span restarts
         # around midnight without scanning the full historical archive.
-        for path in sorted(log_dir.glob("*.jsonl"), reverse=True)[:2]:
-            try:
-                with path.open(encoding="utf-8") as stream:
-                    for line in stream:
-                        try:
-                            record = json.loads(line)
-                            quake_id = (record.get("metadata") or {}).get("usgs_id")
-                            if record.get("sensor_source") == "earthquake" and quake_id:
-                                self._seen_quake_ids.add(str(quake_id))
-                        except (ValueError, TypeError, AttributeError):
-                            continue
-            except OSError:
-                logger.exception("Could not restore earthquake IDs from %s", path)
+        for path in daylog.recent_files(log_dir, 2):
+            for record in daylog.iter_file(path):
+                metadata = record.get("metadata")
+                quake_id = metadata.get("usgs_id") if isinstance(metadata, dict) else None
+                if record.get("sensor_source") == "earthquake" and quake_id:
+                    self._seen_quake_ids.add(str(quake_id))
 
     def mark_persisted(self, anomaly: AnomalyEvent) -> None:
         """Acknowledge an earthquake only after its anomaly is durable."""
@@ -138,8 +131,17 @@ class HybridDetector:
             ))
         return out
 
+    def state(self) -> dict:
+        return {"version": 1, "adaptive": self.adaptive.state(), "threshold": self.threshold.state()}
+
+    def load_state(self, state: dict, now: float) -> None:
+        if state.get("version") != 1:
+            return
+        self.adaptive.load_state(state.get("adaptive") or {}, now)
+        self.threshold.load_state(state.get("threshold") or {}, now)
+
     def process(self, event: Event) -> list[AnomalyEvent]:
-        if event.source == "quantum_rng" and event.payload.get("source") not in VERIFIED_QUANTUM_SOURCES:
+        if event.source == "quantum_rng" and quantum_source(event.payload) not in VERIFIED_QUANTUM_SOURCES:
             return []
         if event.source == "news" and event.payload.get("feeds_successful", 0) < 3:
             return []
@@ -151,7 +153,7 @@ class HybridDetector:
                 return []
         adaptive = self.adaptive.process(event)
         if event.source == "quantum_rng":
-            src_tag = event.payload.get("source")
+            src_tag = quantum_source(event.payload)
             for anomaly in adaptive:
                 anomaly.metadata = {**(anomaly.metadata or {}), "measurement_source": src_tag}
         if event.source == "earthquake" and isinstance(event.payload.get("significant_events"), list):

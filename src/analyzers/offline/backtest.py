@@ -31,6 +31,8 @@ import random
 from pathlib import Path
 from typing import Any, Callable
 
+from ...storage import daylog
+
 
 # ----------------------------- data loading --------------------------------
 
@@ -40,18 +42,13 @@ def load_price_series(logs_dir: str = "logs/crypto", days: int = 14, symbol: str
     series: list[tuple[float, float]] = []
     if not path.exists():
         return series
-    for log_file in sorted(path.glob("*.jsonl"), reverse=True)[:days]:
-        with open(log_file) as f:
-            for line in f:
-                try:
-                    d = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                ts = d.get("timestamp")
-                for p in d.get("pairs", []):
-                    if p.get("symbol") == symbol and p.get("price", 0) > 0 and isinstance(ts, (int, float)):
-                        series.append((float(ts), float(p["price"])))
-                        break
+    for log_file in daylog.recent_files(path, days):
+        for d in daylog.iter_file(log_file):
+            ts = d.get("timestamp")
+            for p in d.get("pairs", []):
+                if p.get("symbol") == symbol and p.get("price", 0) > 0 and isinstance(ts, (int, float)):
+                    series.append((float(ts), float(p["price"])))
+                    break
     series.sort(key=lambda x: x[0])
     return series
 
@@ -77,28 +74,23 @@ def load_conditions(
     conditions: list[tuple[float, str]] = []
     if not path.exists():
         return conditions
-    for log_file in sorted(path.glob("*.jsonl"), reverse=True)[:days]:
-        with open(log_file) as f:
-            for line in f:
-                try:
-                    d = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                cluster = d.get("cluster")
-                if not cluster:
-                    continue
-                level = cluster.get("level", 0)
-                if level < min_level:
-                    continue
-                ts = d.get("timestamp")
-                if not isinstance(ts, (int, float)):
-                    continue
-                sources = sorted(set(
-                    a.get("sensor_source", "") for a in cluster.get("anomalies", [])
-                ))
-                if exclude_sources & set(sources):
-                    continue
-                conditions.append((float(ts), f"L{level}_{'_'.join(sources)}"))
+    for log_file in daylog.recent_files(path, days):
+        for d in daylog.iter_file(log_file):
+            cluster = d.get("cluster")
+            if not cluster:
+                continue
+            level = cluster.get("level", 0)
+            if level < min_level:
+                continue
+            ts = d.get("timestamp")
+            if not isinstance(ts, (int, float)):
+                continue
+            sources = sorted(set(
+                a.get("sensor_source", "") for a in cluster.get("anomalies", [])
+            ))
+            if exclude_sources & set(sources):
+                continue
+            conditions.append((float(ts), f"L{level}_{'_'.join(sources)}"))
     conditions.sort(key=lambda x: x[0])
     return conditions
 
@@ -155,19 +147,14 @@ def load_anomaly_events_by_source(
     if not path.exists():
         return {}
     by_source: dict[str, list[float]] = {}
-    for log_file in sorted(path.glob("*.jsonl"), reverse=True)[:days]:
-        with open(log_file) as f:
-            for line in f:
-                try:
-                    d = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if "cluster" in d:
-                    continue
-                src = d.get("sensor_source")
-                ts = d.get("timestamp")
-                if src and isinstance(ts, (int, float)):
-                    by_source.setdefault(src, []).append(float(ts))
+    for log_file in daylog.recent_files(path, days):
+        for d in daylog.iter_file(log_file):
+            if "cluster" in d:
+                continue
+            src = d.get("sensor_source")
+            ts = d.get("timestamp")
+            if src and isinstance(ts, (int, float)):
+                by_source.setdefault(src, []).append(float(ts))
     for src in by_source:
         by_source[src].sort()
     return by_source

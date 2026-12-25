@@ -6,10 +6,9 @@ Provides CSV export and data replay functionality.
 import asyncio
 import csv
 import logging
-import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable, Iterator
+from typing import Any, AsyncIterator, Callable
 
 import pandas as pd
 
