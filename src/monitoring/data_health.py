@@ -209,6 +209,9 @@ def main() -> int:
         return 0 if asyncio.run(_send("Matrix Watcher: test", "Alerts work.", AlertPriority.LOW)) else 1
     if args.unit_failed:
         text = f"{args.unit_failed} failed. Details: journalctl --user -u {args.unit_failed} -n 50"
+        if not _webhook():
+            logger.warning("No alert webhook is set; %s", text)
+            return 0  # the failed job is visible itself, a second failed unit adds nothing
         return 0 if asyncio.run(_send("Matrix Watcher: a job failed", text, AlertPriority.HIGH)) else 1
     print(json.dumps(asyncio.run(run_check()), indent=2, ensure_ascii=False))
     return 0
