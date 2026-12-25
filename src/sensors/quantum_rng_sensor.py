@@ -18,6 +18,15 @@ VERIFIED_QUANTUM_SOURCES = frozenset({"anu_quantum", "lfdr_idq_quantum"})
 LFDR_QRNG_URL = "https://lfdr.de/qrng_api/qrng"
 
 
+def quantum_source(payload: dict[str, Any]) -> str | None:
+    """Device that produced a sample, for an event payload or a stored record.
+
+    An event's ``source`` is the sensor name, so the device arrives there as
+    ``data_source``. Stored raw records and older replays keep it in ``source``.
+    """
+    return payload.get("data_source") or payload.get("source")
+
+
 class QuantumRNGSensor(BaseSensor):
     """Sensor for monitoring quantum random number generators.
     

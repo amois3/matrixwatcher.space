@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy import stats, fft
+from scipy import fft
 
 logger = logging.getLogger(__name__)
 

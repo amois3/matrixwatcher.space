@@ -1,0 +1,13 @@
+[Unit]
+Description=Matrix Watcher geomagnetic storm forecast and scoring
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.analyzers.offline.space_weather_model score
+StandardOutput=journal
+StandardError=journal
+Nice=15
+NoNewPrivileges=true

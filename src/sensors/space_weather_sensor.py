@@ -4,7 +4,6 @@ Monitors solar flares, CMEs, and geomagnetic activity.
 """
 
 import logging
-from typing import Any
 import aiohttp
 from datetime import datetime, timedelta, timezone
 

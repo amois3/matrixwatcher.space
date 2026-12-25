@@ -1,10 +1,14 @@
 [Unit]
 Description=Matrix Watcher daily exploratory evidence analysis
+OnFailure=matrix-watcher-failure@%n.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/amois/matrix-watcher
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.evidence --days 120 --iterations 500
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.analyzers.offline.evidence --days 120 --iterations 500
 StandardOutput=journal
 StandardError=journal
 Nice=15
+NoNewPrivileges=true

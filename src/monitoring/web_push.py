@@ -269,7 +269,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
                 "finding:" + finding["id"], "research",
                 "An independently replicated finding was published",
                 finding["title"] + ". Read the report and independent replication.",
-                "/#findingsPanel", when,
+                "/research/", when,
             ))
     reports = (
         ("coincidence", Path("logs/research/prospective-multiscale.json"),
@@ -307,7 +307,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
         events.append(PushEvent(
             "signal:" + identity, "research", "A future-data-tested signal is listed",
             "Review its base rate, misses and independent replication before interpreting it.",
-            "/#predictionsPanel", when,
+            "/research/", when,
         ))
     for level in get_cached_levels(24):
         when = float(level.get("timestamp") or 0)
@@ -320,7 +320,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
             "observation:" + str(level.get("id") or when), "observations",
             "Unusual observations coincided",
             f"{domains} domains within 30 seconds. This is an observation, not a discovery.",
-            "/#levelsPanel", when,
+            "/#f4", when,
         ))
     return events
 

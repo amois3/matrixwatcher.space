@@ -1,0 +1,9 @@
+[Unit]
+Description=Issue and score the storm forecast every two minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

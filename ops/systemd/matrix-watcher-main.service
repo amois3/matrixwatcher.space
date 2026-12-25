@@ -2,17 +2,21 @@
 Description=Matrix Watcher collector and analysis
 After=network-online.target
 Wants=network-online.target
+OnFailure=matrix-watcher-failure@%n.service
 
 [Service]
 Type=simple
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
 Environment=PYTHONUNBUFFERED=1
-WorkingDirectory=/home/amois/matrix-watcher
-ExecStart=/home/amois/matrix-watcher-python.sh main.py
-StandardOutput=journal
-StandardError=journal
+ExecStart=%h/matrix-watcher-python.sh main.py
 Restart=always
 RestartSec=30
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
 Nice=10
+NoNewPrivileges=true
 
 [Install]
 WantedBy=default.target

@@ -1,7 +1,7 @@
 """JSONL (JSON Lines) storage backend for Matrix Watcher.
 
 Stores sensor data in JSONL format with:
-- File path: logs/{sensor_name}/{YYYY-MM-DD}.jsonl
+- File path: logs/{sensor_name}/{YYYY-MM-DD}.jsonl, where the day is UTC
 - Automatic file rotation at 100MB
 - Optional gzip compression
 - Pretty-printer for human-readable output
@@ -13,10 +13,11 @@ import json
 import logging
 import os
 import threading
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from . import daylog
 from .base import StorageBackend, StorageError
 
 logger = logging.getLogger(__name__)
@@ -58,7 +59,8 @@ class JSONLStorage(StorageBackend):
         self.max_file_size_bytes = max_file_size_mb * 1024 * 1024
         self._locks: dict[str, threading.Lock] = {}
         self._global_lock = threading.Lock()
-        self._file_counters: dict[str, int] = {}  # For rotation
+        self._file_counters: dict[str, tuple[date, int]] = {}  # For rotation
+        self._checked_files: set[Path] = set()  # Known to end with a newline
         
         # Ensure base directory exists
         self.base_path.mkdir(parents=True, exist_ok=True)
@@ -97,22 +99,50 @@ class JSONLStorage(StorageBackend):
         return sensor_dir / filename
     
     def _get_current_file_path(self, sensor_name: str) -> Path:
-        """Get the current file path for writing, handling rotation."""
-        today = date.today()
-        key = f"{sensor_name}:{today}"
+        """Get the current file path for writing, handling rotation.
+
+        Days are UTC, whatever the server's time zone is: every analysis and
+        the public site count UTC days.
+        """
+        today = datetime.now(timezone.utc).date()
+        day, rotation_index = self._file_counters.get(sensor_name, (today, 0))
+        if day != today:
+            rotation_index = 0
         
-        # Get current rotation index
-        rotation_index = self._file_counters.get(key, 0)
         file_path = self._get_file_path(sensor_name, today, rotation_index)
-        
-        # Check if rotation is needed
-        if file_path.exists() and file_path.stat().st_size >= self.max_file_size_bytes:
+        # Several full parts can exist already when the process restarts.
+        while file_path.exists() and file_path.stat().st_size >= self.max_file_size_bytes:
             rotation_index += 1
-            self._file_counters[key] = rotation_index
             file_path = self._get_file_path(sensor_name, today, rotation_index)
             logger.info(f"Rotated log file for {sensor_name}: {file_path}")
+        self._file_counters[sensor_name] = (today, rotation_index)
         
         return file_path
+    
+    def _append(self, file_path: Path, content: str) -> None:
+        """Append text, first closing a line that a crash left unfinished."""
+        if self.compression:
+            with gzip.open(file_path, "at", encoding="utf-8") as f:
+                f.write(content)
+            return
+        with open(file_path, "ab+") as f:
+            if file_path not in self._checked_files:
+                if f.seek(0, os.SEEK_END):
+                    f.seek(-1, os.SEEK_END)
+                    if f.read(1) != b"\n":
+                        content = "\n" + content
+                self._checked_files = {p for p in self._checked_files
+                                       if p.parent != file_path.parent} | {file_path}
+            before = f.seek(0, os.SEEK_END)
+            try:
+                f.write(content.encode("utf-8"))
+                f.flush()
+            except OSError:
+                # A full disk can store half a batch. Undo it, because the
+                # caller keeps the records and writes them again.
+                self._checked_files.discard(file_path)
+                f.truncate(before)
+                raise
     
     def write(self, sensor_name: str, record: dict[str, Any]) -> None:
         """Write a single record to storage."""
@@ -125,12 +155,7 @@ class JSONLStorage(StorageBackend):
             try:
                 line = json.dumps(record, ensure_ascii=False) + "\n"
                 
-                if self.compression:
-                    with gzip.open(file_path, "at", encoding="utf-8") as f:
-                        f.write(line)
-                else:
-                    with open(file_path, "a", encoding="utf-8") as f:
-                        f.write(line)
+                self._append(file_path, line)
                         
             except Exception as e:
                 raise StorageError(f"Failed to write record: {e}", sensor_name, e)
@@ -153,13 +178,7 @@ class JSONLStorage(StorageBackend):
                 lines = [json.dumps(r, ensure_ascii=False) + "\n" for r in records]
                 content = "".join(lines)
                 
-                if self.compression:
-                    with gzip.open(file_path, "at", encoding="utf-8") as f:
-                        f.write(content)
-                else:
-                    with open(file_path, "a", encoding="utf-8") as f:
-                        f.write(content)
-                
+                self._append(file_path, content)
                 written = len(records)
                 
             except Exception as e:
@@ -173,38 +192,19 @@ class JSONLStorage(StorageBackend):
         start_date: date,
         end_date: date
     ) -> Iterator[dict[str, Any]]:
-        """Read records from storage within date range."""
+        """Read records whose timestamp lies in the inclusive UTC day range."""
         sensor_dir = self.base_path / sensor_name
         
         if not sensor_dir.exists():
             return
         
-        # Iterate through dates
-        current_date = start_date
-        while current_date <= end_date:
-            # Find all files for this date (including rotated ones)
-            date_str = current_date.strftime("%Y-%m-%d")
-            pattern = f"{date_str}*.jsonl*"
-            
-            for file_path in sorted(sensor_dir.glob(pattern)):
-                yield from self._read_file(file_path)
-            
-            current_date = date(
-                current_date.year,
-                current_date.month,
-                current_date.day + 1
-            ) if current_date.day < 28 else self._next_date(current_date)
-    
-    def _next_date(self, d: date) -> date:
-        """Get the next date, handling month/year boundaries."""
-        try:
-            return date(d.year, d.month, d.day + 1)
-        except ValueError:
-            # End of month
-            if d.month == 12:
-                return date(d.year + 1, 1, 1)
-            else:
-                return date(d.year, d.month + 1, 1)
+        start = daylog.day_start(start_date)
+        end = daylog.day_start(end_date + timedelta(days=1))
+        for file_path in daylog.files_between(sensor_dir, start, end - 1):
+            for record in self._read_file(file_path):
+                ts = daylog.timestamp_of(record)
+                if ts is not None and start <= ts < end:
+                    yield record
     
     def _read_file(self, file_path: Path) -> Iterator[dict[str, Any]]:
         """Read records from a single file."""
@@ -332,7 +332,7 @@ class JSONLStorage(StorageBackend):
         # Format timestamp
         if "timestamp" in record:
             ts = record["timestamp"]
-            dt = datetime.fromtimestamp(ts)
+            dt = datetime.fromtimestamp(ts, timezone.utc)
             formatted = record.copy()
             formatted["_datetime"] = dt.strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
         else:

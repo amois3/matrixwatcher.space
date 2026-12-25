@@ -11,16 +11,18 @@ Source: https://volcano.si.edu/news/WeeklyVolcanoRSS.xml
 
 from __future__ import annotations
 
-import json
 import logging
 import re
-import xml.etree.ElementTree as ET
+from xml.etree.ElementTree import ParseError
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import aiohttp
+from defusedxml import ElementTree
 
 from .base import BaseSensor, SensorConfig
+from ..storage import daylog
 from ..core.types import SensorReading
 from ..core.event_bus import EventBus
 
@@ -31,6 +33,9 @@ FEED_URL = "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml"
 
 def parse_volcano_feed(xml_text: str | bytes) -> dict[str, Any]:
     """Parse the Smithsonian weekly RSS and return summary numeric fields.
+
+    An unreadable feed raises ValueError: zero volcanoes would look like a
+    real, quiet week.
 
     Returns a dict with:
       - active_count: int — number of volcanoes in the weekly report
@@ -50,14 +55,13 @@ def parse_volcano_feed(xml_text: str | bytes) -> dict[str, Any]:
         "volcanoes": [],
     }
     try:
-        root = ET.fromstring(xml_text)
-    except ET.ParseError as e:
-        logger.warning("Volcanic feed parse error: %s", e)
-        return summary
+        root = ElementTree.fromstring(xml_text)
+    except ParseError as error:
+        raise ValueError(f"volcanic feed is not valid XML: {error}") from error
 
     channel = root.find("channel")
     if channel is None:
-        return summary
+        raise ValueError("volcanic feed has no channel element")
 
     pub = channel.findtext("pubDate")
     if pub:
@@ -93,7 +97,8 @@ def parse_volcano_feed(xml_text: str | bytes) -> dict[str, Any]:
 class VolcanicActivitySensor(BaseSensor):
     """Smithsonian Weekly Volcanic Activity Report aggregator."""
 
-    def __init__(self, config: SensorConfig | None = None, event_bus: EventBus | None = None):
+    def __init__(self, config: SensorConfig | None = None, event_bus: EventBus | None = None,
+                 log_dir: Path | str = "logs/volcanic_activity"):
         super().__init__("volcanic_activity", config, event_bus)
         # The Smithsonian feed is a WEEKLY digest (updated Thursdays). We poll it
         # hourly, so the same report is re-read ~24×/day. To avoid firing the same
@@ -104,28 +109,16 @@ class VolcanicActivitySensor(BaseSensor):
         # Seed from the most recent log on startup so a process RESTART does not
         # treat an already-seen weekly report as "new" (that bug produced a
         # spurious volcanic anomaly on every restart).
-        self._last_feed_pub_date: float | None = self._load_last_feed_pub_date()
+        self._last_feed_pub_date = self._load_last_feed_pub_date(Path(log_dir))
 
     @staticmethod
-    def _load_last_feed_pub_date() -> float | None:
-        """Read the newest volcanic log record's feed_pub_date_unix, if any."""
-        import glob
-        import os
-        try:
-            files = sorted(glob.glob("logs/volcanic_activity/*.jsonl"))
-            if not files:
-                return None
-            last_line = None
-            with open(files[-1]) as f:
-                for line in f:
-                    if line.strip():
-                        last_line = line
-            if last_line:
-                rec = json.loads(last_line)
-                fpd = rec.get("feed_pub_date_unix")
-                return float(fpd) if fpd else None
-        except Exception:
-            return None
+    def _load_last_feed_pub_date(log_dir: Path) -> float | None:
+        """Publication date of the newest report that was stored."""
+        for path in reversed(daylog.recent_files(log_dir, 14)):
+            for record in daylog.tail_records(path):
+                published = record.get("feed_pub_date_unix")
+                if isinstance(published, (int, float)) and published > 0:
+                    return float(published)
         return None
 
     async def collect(self) -> SensorReading:
@@ -142,6 +135,8 @@ class VolcanicActivitySensor(BaseSensor):
 
         # Is this a genuinely new weekly report (vs a re-read of the same one)?
         is_new_report = feed_pub > 0 and feed_pub != self._last_feed_pub_date
+        if feed_pub <= 0:
+            raise ValueError("volcanic feed has no readable publication date")
         self._last_feed_pub_date = feed_pub
 
         # _fresh fields carry the counts ONLY on a new report; otherwise 0 so the

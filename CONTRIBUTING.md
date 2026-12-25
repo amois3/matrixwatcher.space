@@ -13,9 +13,10 @@ git clone https://github.com/YOUR_USERNAME/matrixwatcher.space.git
 cd matrixwatcher.space
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp config.example.json config.json
 python -m pytest tests -q
+ruff check
 ```
 
 The dashboard runs with `python run_pwa.py`; the collector runs with `python main.py`. Review the [README](README.md) and `/api/coverage` before interpreting a missing result.

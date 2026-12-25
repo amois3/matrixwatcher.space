@@ -8,12 +8,10 @@ All thresholds are logged for future calibration.
 
 import logging
 import re
-import time
 from collections import defaultdict, deque
 from dataclasses import dataclass
-from typing import Any
 
-from ...core.types import Event, EventType, AnomalyEvent
+from ...core.types import Event, AnomalyEvent
 from ...core.event_bus import EventBus
 from ...monitoring.calibration_tracker import get_tracker
 
@@ -546,6 +544,16 @@ class ThresholdDetector:
         else:
             return "low"
     
+    def state(self) -> dict:
+        """Recent values and active latches, for the next process."""
+        return {"history": {key: list(values) for key, values in self._history.items()},
+                "latched": {key: value for key, value in self._latched.items() if value}}
+
+    def load_state(self, state: dict, now: float) -> None:
+        for key, values in (state.get("history") or {}).items():
+            self._history[key] = deque((item for item in values if item["timestamp"] <= now), maxlen=1000)
+        self._latched.update({key: True for key, value in (state.get("latched") or {}).items() if value})
+
     def get_anomaly_count(self) -> int:
         """Get total anomaly count."""
         return self._anomaly_count

@@ -1,17 +1,22 @@
 [Unit]
-Description=Matrix Watcher PWA watchdog
+Description=Matrix Watcher web server under its watchdog
 After=network-online.target
 Wants=network-online.target
+OnFailure=matrix-watcher-failure@%n.service
 
 [Service]
 Type=simple
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
 Environment=PYTHONUNBUFFERED=1
-WorkingDirectory=/home/amois/matrix-watcher
-ExecStart=/home/amois/matrix-watcher-python.sh pwa_watchdog.py
+ExecStart=%h/matrix-watcher-python.sh pwa_watchdog.py
+Restart=always
+RestartSec=10
+TimeoutStopSec=40
 StandardOutput=journal
 StandardError=journal
-Restart=always
-RestartSec=60
+Nice=0
+NoNewPrivileges=true
 
 [Install]
 WantedBy=default.target

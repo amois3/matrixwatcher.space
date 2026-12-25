@@ -29,6 +29,8 @@ from collections import Counter, deque
 from pathlib import Path
 from typing import Any
 
+from ...storage import daylog
+
 
 def extract_anomalies(records: list[dict[str, Any]]) -> list[tuple[float, str]]:
     """Pull (timestamp, sensor_source) from individual anomaly records.
@@ -255,13 +257,8 @@ def load_anomalies_from_logs(logs_dir: str = "logs/anomalies", days: int = 30) -
     if not path.exists():
         return []
     records: list[dict] = []
-    for log_file in sorted(path.glob("*.jsonl"), reverse=True)[:days]:
-        with open(log_file) as f:
-            for line in f:
-                try:
-                    records.append(json.loads(line))
-                except json.JSONDecodeError:
-                    continue
+    for log_file in daylog.recent_files(path, days):
+        records.extend(daylog.iter_file(log_file))
     return records
 
 

@@ -19,6 +19,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from ...storage.atomic import write_json
 from .evidence import _holm_adjust, count_episodes
 from .quality_atlas import scan_day
 from .shuffle_test import load_anomalies_from_logs
@@ -188,10 +189,7 @@ def build_report(now: float, logs: Path, anomaly_logs: Path, config: dict,
     result = {**common, "coverage_days": {name: len(good) for name, good in days.items()},
               "excluded_records": excluded, "analysis": endpoint_analysis(events, days)}
     result["status"] = result["analysis"]["status"]
-    final_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = final_path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(result, separators=(",", ":")))
-    temporary.replace(final_path)
+    write_json(final_path, result, separators=(",", ":"))
     return result
 
 
@@ -204,10 +202,7 @@ def main() -> None:
     config = json.loads(args.config.read_text())
     report = build_report(time.time(), args.logs, args.logs / "anomalies", config,
                           args.out.with_name("prospective-multiscale-final.json"))
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    temporary = args.out.with_suffix(".tmp")
-    temporary.write_text(json.dumps(report, separators=(",", ":")))
-    temporary.replace(args.out)
+    write_json(args.out, report, separators=(",", ":"))
     print(json.dumps({"study_version": VERSION, "status": report["status"]}))
 
 

@@ -11,10 +11,12 @@ import json
 import statistics
 import time
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ...sensors.ripe_atlas_sensor import PROBES, TARGETS
+from ...storage import daylog
+from ...storage.atomic import write_json
 
 START_AT = datetime(2026, 9, 24, tzinfo=timezone.utc).timestamp()
 END_AT = START_AT + 14 * 86400
@@ -26,50 +28,33 @@ MIN_OBSERVED_DAYS = 10
 def build_baseline(logs: Path, now: float | None = None) -> dict:
     now = time.time() if now is None else now
     samples = defaultdict(dict)
-    day = datetime.fromtimestamp(START_AT, timezone.utc).date()
-    final = datetime.fromtimestamp(min(now, END_AT - 1), timezone.utc).date()
-    while day <= final:
-        path = logs / "ripe_atlas" / f"{day.isoformat()}.jsonl"
-        try:
-            stream = path.open(encoding="utf-8")
-        except OSError:
-            day += timedelta(days=1)
-            continue
-        with stream:
-            for line in stream:
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
+    for record in daylog.iter_records(logs / "ripe_atlas", START_AT, min(now + 1, END_AT)):
+        retrieved_at = record["timestamp"]
+        for target_key, target in (record.get("targets") or {}).items():
+            if target_key not in TARGETS or target.get("measurement_id") != TARGETS[target_key][0]:
+                continue
+            for region, body in (target.get("regions") or {}).items():
+                if region not in PROBES:
                     continue
-                retrieved_at = record.get("timestamp")
-                if not isinstance(retrieved_at, (int, float)) or not START_AT <= retrieved_at < END_AT:
-                    continue
-                for target_key, target in (record.get("targets") or {}).items():
-                    if target_key not in TARGETS or target.get("measurement_id") != TARGETS[target_key][0]:
+                for probe in body.get("probes") or []:
+                    probe_id = probe.get("id")
+                    age = probe.get("age_seconds")
+                    if (probe_id not in PROBES[region] or probe.get("status") != "ok"
+                            or not isinstance(age, (int, float)) or age < 0):
                         continue
-                    for region, body in (target.get("regions") or {}).items():
-                        if region not in PROBES:
-                            continue
-                        for probe in body.get("probes") or []:
-                            probe_id = probe.get("id")
-                            age = probe.get("age_seconds")
-                            if (probe_id not in PROBES[region] or probe.get("status") != "ok"
-                                    or not isinstance(age, (int, float)) or age < 0):
-                                continue
-                            measurement_at = retrieved_at - age
-                            if not START_AT <= measurement_at < END_AT:
-                                continue
-                            latency = probe.get("latency_ms")
-                            loss = probe.get("packet_loss")
-                            if not isinstance(loss, (int, float)) or not 0 <= loss <= 1:
-                                continue
-                            # RIPE's latest endpoint may repeat the same 240 s
-                            # measurement across several 300 s fetches.
-                            slot = round(measurement_at / 30)
-                            samples[(target_key, region, probe_id)][slot] = (
-                                latency if isinstance(latency, (int, float)) and latency >= 0 else None,
-                                float(loss), datetime.fromtimestamp(measurement_at, timezone.utc).date().isoformat())
-        day += timedelta(days=1)
+                    measurement_at = retrieved_at - age
+                    if not START_AT <= measurement_at < END_AT:
+                        continue
+                    latency = probe.get("latency_ms")
+                    loss = probe.get("packet_loss")
+                    if not isinstance(loss, (int, float)) or not 0 <= loss <= 1:
+                        continue
+                    # RIPE's latest endpoint may repeat the same 240 s
+                    # measurement across several 300 s fetches.
+                    slot = round(measurement_at / 30)
+                    samples[(target_key, region, probe_id)][slot] = (
+                        latency if isinstance(latency, (int, float)) and latency >= 0 else None,
+                        float(loss), datetime.fromtimestamp(measurement_at, timezone.utc).date().isoformat())
 
     targets = {}
     problems = []
@@ -118,10 +103,7 @@ def write_report(logs: Path = Path("logs"), out: Path = Path("logs/research/ripe
             pass
     report = build_baseline(logs, now)
     path = out if now >= END_AT else out.with_name("ripe-baseline-progress.json")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(report, separators=(",", ":")))
-    tmp.replace(path)
+    write_json(path, report, separators=(",", ":"))
     return report
 
 

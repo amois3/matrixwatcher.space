@@ -1,0 +1,6 @@
+# Weekly model tests, storm forecast and dataset publication.
+-r requirements.txt
+lightgbm>=4.5
+scikit-learn>=1.6
+torch>=2.6
+huggingface_hub>=0.30
