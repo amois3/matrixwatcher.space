@@ -22,7 +22,7 @@ from typing import Any, Callable
 import aiohttp
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.gzip import GZipMiddleware
 
@@ -32,6 +32,7 @@ from src.analyzers.online.digest_generator import build_digest, date_str_utc
 from src.monitoring import site_data, web_push
 from src.monitoring.coverage import _latest_reading, get_coverage, merge_collector_health
 from src.storage import daylog
+from web import site_files
 from web.report_routes import kp_benchmark, router as report_router
 from web.formatting import (
     activity_enrich, domain_level, domain_live_metric, format_level_event,
@@ -46,6 +47,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="Matrix Watcher API", version="1.1.0",
               docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(report_router)
+app.include_router(site_files.router)
 
 STATIC = Path("web/static")
 ANOMALIES = Path("logs/anomalies")
@@ -143,11 +145,11 @@ async def site_policy(request: Request, call_next):
     if url.path.startswith("/api/"):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers.setdefault("Cache-Control", "no-store")
-    elif url.path.startswith("/static/") and response.status_code in (200, 304):
-        # Scripts and styles are checked on every visit (a short 304), so their
-        # versions always match. Fonts and pictures may stay for a day.
-        checked = url.path.endswith((".js", ".css"))
-        response.headers.setdefault("Cache-Control", "no-cache" if checked else "public, max-age=86400")
+    elif url.path.startswith("/static/"):
+        # The site's own files carry their version in the address and set their
+        # own header (web/site_files.py). Nobody may remember a missing file.
+        found = response.status_code in (200, 304)
+        response.headers.setdefault("Cache-Control", "public, max-age=86400" if found else "no-store")
     return response
 
 
@@ -285,7 +287,7 @@ _FILES = {
     "/data-sources/": ("seo/data-sources.html", None, {"Cache-Control": "public, max-age=900"}),
     "/research/": ("seo/research.html", None, {"Cache-Control": "public, max-age=900"}),
     # At the origin root so that the installed app is controlled at / too.
-    "/sw.js": ("sw.js", "application/javascript", {"Cache-Control": "no-cache"}),
+    "/sw.js": ("sw.js", "application/javascript", _NO_CACHE),
     "/static/sw.js": ("sw.js", "application/javascript", _NO_CACHE),
     "/static/manifest.json": ("manifest.json", "application/manifest+json", _NO_CACHE),
     "/sitemap.xml": ("sitemap.xml", "application/xml", None),
@@ -297,9 +299,15 @@ _FILES = {
 
 def _serve_file(route: str) -> None:
     name, media_type, headers = _FILES[route]
+    # Read at start, together with the files these pages ask for.
+    if name.endswith(".html") or name == "sw.js":
+        body = site_files.versioned(name)
 
-    async def serve():
-        return FileResponse(STATIC / name, media_type=media_type, headers=headers)
+        async def serve():
+            return Response(body, media_type=media_type or "text/html", headers=headers)
+    else:
+        async def serve():
+            return FileResponse(STATIC / name, media_type=media_type, headers=headers)
 
     app.add_api_route(route, serve, methods=["GET", "HEAD"], name=route)
 
