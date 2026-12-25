@@ -77,6 +77,6 @@ def test_history_aggregates_and_validates(tmp_path):
 
 
 def test_private_folders_are_not_copied(tmp_path):
-    for name in ("push", "crypto"):
+    for name in ("push", "crypto", "_anomalies_backup_1780561346"):
         _write(tmp_path / name / "2026-12-20.jsonl", [{"timestamp": T0}])
     assert ps.streams(tmp_path) == ["crypto"]
