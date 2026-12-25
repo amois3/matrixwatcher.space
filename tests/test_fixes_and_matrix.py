@@ -84,7 +84,6 @@ def test_wikipedia_zero_dropout_is_rejected_by_detector_and_offline_filter():
 
 
 def test_online_detector_preserves_full_7d_window_on_high_frequency_stream():
-    det = OnlineAnomalyDetector(window_seconds=7 * 86400, max_points=10080, min_obs=40)
     t0 = 1790000000.0
     # Simulate 2-second ticks across 3 full days (129,600 polls) — sample every 10s here for test speed
     # Using max_points=200 and window_seconds=2000 so thinning kicks in after 100 points at step=10s

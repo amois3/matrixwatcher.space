@@ -1,14 +1,14 @@
 // Service Worker for Matrix Watcher PWA
 //
 // Caching strategy (deliberately conservative — dynamic data is never cached):
-//   - /api/* and /ws        -> not handled by the SW at all; always live from the network.
+//   - /api/*                -> not handled by the SW at all; always live from the network.
 //   - navigations / shell '/' -> network-first; the cached shell is used only as an
 //                                offline fallback, and only full 200 responses are cached.
 //   - other static assets    -> cache-first, with the network filling the cache on a miss.
 //
 // Bump CACHE_NAME and the /sw.js?v=... registration URL whenever the shell or assets
 // change: old caches are deleted on activate and the new URL bypasses CDN copies.
-const CACHE_NAME = 'matrix-watcher-v32';
+const CACHE_NAME = 'matrix-watcher-v33';
 const SHELL = ['/', '/static/brand/observatory-favicon.svg', '/static/brand/observatory-icon-192.png', '/static/brand/observatory-icon-512.png', '/static/brand/observatory-badge-96.png'];
 
 self.addEventListener('install', event => {
@@ -34,15 +34,16 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
 
   // Live data must NEVER be served from cache — leave it entirely to the network.
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws') || url.pathname.endsWith('/manifest.json')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/manifest.json')) return;
 
   // App shell / navigations: network-first, so a fresh deploy shows immediately.
   // Fall back to the cached shell only when the network is unavailable.
   if (req.mode === 'navigate' || url.pathname === '/') {
+    const home = url.pathname === '/';
     event.respondWith(
       fetch(req, { cache: 'no-store' })
         .then(res => {
-          if (res && res.status === 200) {
+          if (home && res && res.status === 200) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then(c => c.put('/', copy));
           }

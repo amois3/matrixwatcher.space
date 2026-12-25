@@ -1,5 +1,8 @@
 """Tests for the calibrated 1-6h geomagnetic storm ML forecast and API."""
 
+import json
+import time
+
 import numpy as np
 import pandas as pd
 
@@ -9,7 +12,9 @@ from src.analyzers.offline.space_weather_model import (
     _fit_platt,
     _status_label,
     build_hourly_feature_frame,
+    train_model,
 )
+from src.storage import daylog
 
 
 def test_build_hourly_features_and_targets():
@@ -46,16 +51,43 @@ def test_platt_calibration_and_status_labels():
     assert _status_label(0.65, 0.80) == ("Storm Likely", "high")
 
 
-def test_space_weather_forecast_endpoint_and_observatory():
+def test_forecast_endpoint_without_and_with_a_trained_model(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    from web.api import app
+    from web import api
 
-    with TestClient(app) as client:
-        fc = client.get("/api/forecast/space-weather")
-        obs = client.get("/api/observatory")
-    assert fc.status_code == 200
-    assert obs.status_code == 200
-    data = fc.json()
-    assert data.get("status") == "ok"
-    assert 0.0 <= data["storm_g1_prob"] <= data["active_kp4_prob"] <= 1.0
-    assert "space_weather_forecast" in obs.json()
+    monkeypatch.setattr(api, "STATIC", api.STATIC.resolve())
+    monkeypatch.chdir(tmp_path)
+    api.shared.clear()
+    with TestClient(api.app) as client:
+        assert client.get("/api/forecast/space-weather").json() == {"status": "model_not_trained"}
+
+        rng, hours = np.random.default_rng(1), 24 * 100
+        start = 1780272000  # 2026-06-01 00:00 UTC
+        bz = 6 * np.sin(np.arange(hours) / 9) + rng.normal(0, 1, hours)
+        pd.DataFrame({
+            "hour_utc": start + np.arange(hours) * 3600,
+            "kp_index": np.clip(2 - np.roll(bz, 3) / 2, 0, 9),
+            "solar_wind_speed": 420 + rng.normal(0, 30, hours),
+            "solar_wind_density": 5 + rng.random(hours),
+            "solar_wind_bt": np.abs(bz) + 1,
+            "solar_wind_bz_gsm": bz,
+            "f107_flux": 140.0,
+        }).to_parquet(tmp_path / "hours.parquet")
+        train_model(tmp_path / "hours.parquet", tmp_path / "logs/models")
+
+        now = time.time()
+        for stream, reading in {
+            "solar_wind": {"speed": 500.0, "density": 5.0, "bt": 7.0, "bz_gsm": -6.0},
+            "space_weather": {"kp_index": 3.0},
+        }.items():
+            folder = tmp_path / "logs" / stream
+            folder.mkdir(parents=True)
+            lines = [json.dumps({"timestamp": now - 300 * step, **reading}) for step in range(5, 0, -1)]
+            (folder / f"{daylog.utc_day(now)}.jsonl").write_text("\n".join(lines) + "\n")
+        api.shared.clear()
+        data = client.get("/api/forecast/space-weather").json()
+        assert data["status"] == "ok"
+        assert 0.0 <= data["storm_g1_prob"] <= data["active_kp4_prob"] <= 1.0
+        assert client.get("/api/observatory").json()["space_weather_forecast"] == data
+        # Reading the forecast on the site must not add an entry to the record.
+        assert not (tmp_path / "logs/models/kp_live_ledger.jsonl").exists()

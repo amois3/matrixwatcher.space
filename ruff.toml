@@ -1,0 +1,7 @@
+line-length = 120
+target-version = "py312"
+extend-exclude = ["research/notebooks"]
+
+[lint]
+# Errors only: undefined names, unused code, syntax.
+select = ["E9", "F"]

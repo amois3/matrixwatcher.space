@@ -1,8 +1,8 @@
 [Unit]
-Description=Run Matrix Watcher Parquet export and Neural Probe weekly
+Description=Run the Matrix Watcher dataset export and model tests weekly
 
 [Timer]
-OnCalendar=Sun *-*-* 06:30:00
+OnCalendar=Sun *-*-* 06:30:00 UTC
 RandomizedDelaySec=180
 Persistent=true
 

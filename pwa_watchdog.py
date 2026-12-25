@@ -1,146 +1,105 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""PWA Watchdog - monitors and restarts PWA if needed."""
+"""Run the web server and restart it when it stops answering.
 
-import subprocess
-import time
+The watchdog owns exactly one child process and never touches others. A busy
+server that still answers is left alone: load alone is no reason to drop the
+visitors.
+"""
+
 import os
 import signal
+import subprocess
 import sys
+import threading
+import time
 import urllib.request
 
-PWA_SCRIPT = "run_pwa.py"
-PWA_PORT = 5555
-CHECK_INTERVAL = 30  # seconds
-MAX_CPU_PERCENT = 80
-MAX_RESPONSE_TIME = 10  # seconds
-RESTART_COOLDOWN = 60  # seconds after restart before checking again
-
-pwa_process = None
-last_restart = 0
-
-
-def log(msg):
-    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{timestamp}] {msg}", flush=True)
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get("MATRIX_WATCHER_WEB_PORT", "5555"))
+CHECK_INTERVAL = 15
+START_GRACE = 60
+ANSWER_TIMEOUT = 10
+FAILURES_BEFORE_RESTART = 3
+STOP_TIMEOUT = 20
+MAX_RESTART_DELAY = 300
 
 
-def get_pwa_pid():
-    """Find PWA process PID."""
+def log(message: str) -> None:
+    print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {message}", flush=True)
+
+
+def answers() -> bool:
     try:
-        result = subprocess.run(
-            ["pgrep", "-f", PWA_SCRIPT],
-            capture_output=True, text=True
-        )
-        if result.stdout.strip():
-            return int(result.stdout.strip().split()[0])
-    except:
-        pass
-    return None
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/api/health", timeout=ANSWER_TIMEOUT) as reply:
+            return reply.status == 200
+    except OSError:
+        return False
 
 
-def get_cpu_usage(pid):
-    """Get CPU usage of a process."""
-    try:
-        result = subprocess.run(
-            ["ps", "-p", str(pid), "-o", "%cpu="],
-            capture_output=True, text=True
-        )
-        return float(result.stdout.strip())
-    except:
-        return 0
+class Watchdog:
+    def __init__(self, command: list[str] | None = None, check=answers):
+        self.command = command or [sys.executable, os.path.join(ROOT, "run_pwa.py")]
+        self.check = check
+        self.child: subprocess.Popen | None = None
+        self.stopping = threading.Event()
+        self.started_at = 0.0
+        self.failures = 0
+        self.restart_delay = 1.0
 
+    def start(self) -> None:
+        self.child = subprocess.Popen(self.command, cwd=ROOT)
+        self.started_at, self.failures = time.monotonic(), 0
+        log(f"Web server started, PID {self.child.pid}")
 
-def check_health():
-    """Check if PWA is responding."""
-    try:
-        start = time.time()
-        req = urllib.request.Request(
-            f"http://localhost:{PWA_PORT}/api/health",
-            headers={"User-Agent": "Watchdog/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=MAX_RESPONSE_TIME) as resp:
-            elapsed = time.time() - start
-            if resp.status == 200:
-                return True, elapsed
-    except Exception as e:
-        return False, str(e)
-    return False, "Unknown error"
-
-
-def kill_pwa():
-    """Kill any running PWA processes."""
-    try:
-        subprocess.run(["pkill", "-f", PWA_SCRIPT], capture_output=True)
-        time.sleep(2)
-    except:
-        pass
-
-
-def start_pwa():
-    """Start PWA process."""
-    global pwa_process, last_restart
-
-    kill_pwa()
-
-    log("Starting PWA...")
-    pwa_process = subprocess.Popen(
-        [sys.executable, PWA_SCRIPT],
-        cwd=os.path.dirname(os.path.abspath(__file__))
-    )
-    last_restart = time.time()
-    log(f"PWA started with PID {pwa_process.pid}")
-    time.sleep(5)  # Give it time to start
-
-
-def main():
-    global last_restart
-
-    log("PWA Watchdog started")
-    log(f"Monitoring port {PWA_PORT}, check interval {CHECK_INTERVAL}s")
-
-    # Start PWA initially
-    start_pwa()
-
-    while True:
+    def stop(self) -> None:
+        if self.child is None or self.child.poll() is not None:
+            return
+        self.child.terminate()
         try:
-            time.sleep(CHECK_INTERVAL)
+            self.child.wait(STOP_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            log("Web server ignored the stop request, killing it")
+            self.child.kill()
+            self.child.wait()
 
-            # Skip check if recently restarted
-            if time.time() - last_restart < RESTART_COOLDOWN:
-                continue
+    def restart(self, reason: str) -> None:
+        log(f"{reason}; restarting in {self.restart_delay:.0f} s")
+        self.stop()
+        if not self.stopping.wait(self.restart_delay):
+            self.restart_delay = min(self.restart_delay * 2, MAX_RESTART_DELAY)
+            self.start()
 
-            pid = get_pwa_pid()
+    def step(self) -> None:
+        """One check. Repeated restarts wait longer and longer."""
+        code = self.child.poll()
+        if code is not None:
+            self.restart(f"Web server exited with code {code}")
+            return
+        if self.check():
+            self.failures = 0
+            if time.monotonic() - self.started_at > 600:
+                self.restart_delay = 1.0
+            return
+        if time.monotonic() - self.started_at < START_GRACE:
+            return
+        self.failures += 1
+        log(f"No answer ({self.failures} of {FAILURES_BEFORE_RESTART})")
+        if self.failures >= FAILURES_BEFORE_RESTART:
+            self.restart("Web server does not answer")
 
-            if not pid:
-                log("PWA not running! Restarting...")
-                start_pwa()
-                continue
+    def run(self) -> None:
+        self.start()
+        while not self.stopping.wait(CHECK_INTERVAL):
+            self.step()
+        self.stop()
+        log("Stopped")
 
-            # Check CPU usage
-            cpu = get_cpu_usage(pid)
-            if cpu > MAX_CPU_PERCENT:
-                log(f"PWA CPU too high: {cpu}%! Restarting...")
-                start_pwa()
-                continue
 
-            # Check health endpoint
-            healthy, info = check_health()
-            if not healthy:
-                log(f"PWA not responding: {info}! Restarting...")
-                start_pwa()
-                continue
-
-            # All good
-            if isinstance(info, float):
-                log(f"OK - PID:{pid}, CPU:{cpu:.1f}%, Response:{info:.2f}s")
-
-        except KeyboardInterrupt:
-            log("Shutting down...")
-            kill_pwa()
-            break
-        except Exception as e:
-            log(f"Watchdog error: {e}")
+def main() -> None:
+    watchdog = Watchdog()
+    for name in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(name, lambda *_: watchdog.stopping.set())
+    watchdog.run()
 
 
 if __name__ == "__main__":
