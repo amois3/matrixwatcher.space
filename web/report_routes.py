@@ -41,6 +41,18 @@ def coincidence_year():
     return _report("coincidence-year")
 
 
+@router.get("/api/research/predictions")
+def open_predictions():
+    """Predictions made before the event, their outcomes and the suspects."""
+    return _report("predictions")
+
+
+@router.get("/api/research/moments")
+def strange_moments():
+    """Unusual events of several domains close in time. Not evidence."""
+    return _report("moments")
+
+
 @router.head("/snapshots/{name}.json", include_in_schema=False)
 @router.get("/snapshots/{name}.json")
 def snapshot(name: str):
