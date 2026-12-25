@@ -36,7 +36,8 @@ MAX_DEPTH = 3
 BATCH = 20000
 FORMAT = 1
 ARROW = {"number": pa.float64(), "text": pa.string(), "flag": pa.bool_()}
-_STREAM = re.compile(r"[a-z0-9_]+")
+# A leading underscore marks a backup or scratch folder, not a stream.
+_STREAM = re.compile(r"[a-z0-9][a-z0-9_]*")
 SKIP = {"models", "research", "evidence", "push", "kp_benchmark", "controls", "snapshots"}
 
 

@@ -1,5 +1,6 @@
 import json
 
+import pytest
 import requests
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -29,6 +30,22 @@ def test_failed_refresh_keeps_the_last_good_copy(tmp_path):
     assert json.loads((tmp_path / "forecast.json").read_text()) == {"v": 2}
     entry = index["snapshots"]["coverage"]
     assert entry["ok"] is False and entry["updated_at"] == 100.0
+
+
+def test_only_wrong_answers_fail_the_job(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["snapshots", "--out", str(tmp_path)])
+
+    def fail_with(error):
+        def get(url, timeout):
+            raise error
+        monkeypatch.setattr(snapshots.refresh, "__defaults__", (None, get))
+
+    fail_with(requests.ConnectionError("refused"))
+    snapshots.main()
+    assert json.loads((tmp_path / "index.json").read_text())["snapshots"]["coverage"]["ok"] is False
+    fail_with(requests.HTTPError("500"))
+    with pytest.raises(SystemExit):
+        snapshots.main()
 
 
 def test_routes(tmp_path, monkeypatch):
