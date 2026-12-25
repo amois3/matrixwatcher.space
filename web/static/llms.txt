@@ -8,7 +8,7 @@
 - Analysis methods and limitations: https://matrixwatcher.space/methodology/
 - Data sources, roles and timing caveats: https://matrixwatcher.space/data-sources/
 - Current research status and reports: https://matrixwatcher.space/research/
-- Interactive answers (needs JavaScript): https://matrixwatcher.space/
+- Interactive main page (needs JavaScript): https://matrixwatcher.space/
 
 ## Current system
 

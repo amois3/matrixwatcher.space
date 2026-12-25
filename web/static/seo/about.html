@@ -6,7 +6,7 @@
 <title>About Matrix Watcher: seven worlds, one honest count</title>
 <meta name="description" content="What Matrix Watcher observes, how it checks unusual coincidences between unrelated worlds, and what its open data can and cannot show.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
-<meta name="theme-color" content="#1420f0">
+<meta name="theme-color" content="#2fd67b">
 <link rel="canonical" href="https://matrixwatcher.space/about/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Matrix Watcher">
@@ -19,8 +19,9 @@
 <link rel="icon" href="/static/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/static/site/icon-180.png">
-<link rel="preload" href="/static/site/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/site/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/site/site.css">
+<script type="module" src="/static/site/pages.js"></script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "AboutPage", "@id": "https://matrixwatcher.space/about/#page", "url": "https://matrixwatcher.space/about/", "name": "Seven worlds, one honest count", "description": "What Matrix Watcher observes, how it checks unusual coincidences between unrelated worlds, and what its open data can and cannot show.", "inLanguage": "en", "isPartOf": {"@id": "https://matrixwatcher.space/#website"}, "about": {"@id": "https://matrixwatcher.space/#app"}}
 </script>
@@ -28,18 +29,18 @@
 <body class="read">
 <a class="skip" href="#main">Skip to the text</a>
 <header class="top">
-  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="16" cy="5" r="4"/><circle cx="25.5" cy="10.5" r="4"/><circle cx="25.5" cy="21.5" r="4"/><circle cx="16" cy="27" r="4"/><circle cx="6.5" cy="21.5" r="4"/><circle cx="6.5" cy="10.5" r="4"/></g><circle cx="16" cy="16" r="4" fill="#d8ff3e"/></svg>Matrix Watcher</a><a href="/about/" aria-current="page">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/">Research</a></nav>
+  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M10 6c7 3 12 7 15 12a30 30 0 0 1 14 0C42 13 47 9 54 6c3 9 4 18 3 27 0 14-11 25-25 25S7 47 7 33C6 24 7 15 10 6z"/><g fill="#f7ffb0"><circle cx="21.5" cy="34" r="7.5"/><circle cx="42.5" cy="34" r="7.5"/></g><g fill="#04140b"><ellipse cx="23.5" cy="34" rx="2" ry="5.4"/><ellipse cx="44.5" cy="34" rx="2" ry="5.4"/></g></svg>Matrix Watcher</a><a href="/about/" aria-current="page">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/">Research</a></nav>
   <h1>Seven worlds, one honest count</h1>
-  <p>Matrix Watcher records public measurements of the Sun, the Earth, weather, quantum noise, markets, the blockchain and people. It asks whether their unusual moments meet more often than chance allows.</p>
+  <p class="intro">Matrix Watcher records public measurements of the Sun, the Earth, weather, quantum noise, markets, the blockchain and people. It asks whether their unusual moments meet more often than chance allows.</p>
+  <canvas id="pet" data-pose="sit" aria-hidden="true"></canvas>
 </header>
-<div class="edge" aria-hidden="true"></div>
 <main id="main" class="text">
 <p class="key">So far no link between these worlds has been proven. A coincidence is a reason to test, not evidence of a hidden connection.</p>
-<h2>What a dot means</h2>
-<p>On this site one dot is one real reading that left its usual range: an earthquake, a jump in the solar wind, a sudden burst of news. The dots gather into words and drawings, but none of them is decoration. Touch a dot in a chart and it tells you what happened and when.</p>
+<h2>Why a cat?</h2>
+<p>In a famous film a black cat that walks past twice means that something in the Matrix has changed. Our cat is cut into seven slices, one for each world. A slice moves only when a real reading leaves its usual range: an earthquake, a jump in the solar wind, a sudden burst of news. When three worlds do that within 15 minutes, she walks past twice. Every mark under her feet is one such reading.</p>
 <h2>What the project does</h2>
 <h3>It observes</h3>
-<p>Sixteen open sources are read around the clock. Eleven can produce dots, one is an earth tide we calculate ourselves, and four give background. Each reading keeps its source, its time and its quality.</p>
+<p>Sixteen open sources are read around the clock. Eleven can move the cat, one is an earth tide we calculate ourselves, and four give background. Each reading keeps its source, its time and its quality.</p>
 <h3>It compares</h3>
 <p>Sources that share the same physics count as one world, so the Sun cannot confirm itself. When three different worlds behave unusually within minutes of each other, that is a coincidence. The same count on shuffled days shows how many appear on their own.</p>
 <h3>It tests</h3>
@@ -48,8 +49,11 @@
 <p>Matrix Watcher does not show that reality is a simulation, does not explain coincidences, does not predict earthquakes and gives no trading signals. A quiet day may also mean that a source was silent, which is why the gaps are shown.</p>
 <h2>Who makes it</h2>
 <p>Aleksejs Moisejevs. The <a href="https://github.com/amois3/matrixwatcher.space">code</a> and the <a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">data</a> are open, so anyone can count everything again.</p>
-<nav class="asks" aria-label="Ask the site"><a href="/#connected">Are the worlds connected?</a><a href="/#today">What about today?</a><a href="/#simulation">Do we live in a simulation?</a></nav>
+<nav class="asks" aria-label="On the main page"><a href="/">Watch her walk</a><a href="/#moments">See the glitches</a><a href="/#worlds">Seven worlds</a></nav>
 </main>
-<footer class="foot"><a href="/">Ask a question</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">Open data</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></footer>
+<footer class="dark">
+  <p>Seven worlds, one cat, every number open to checking.</p>
+  <nav aria-label="More"><a href="/">Back to the cat</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">All the data</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></nav>
+</footer>
 </body>
 </html>

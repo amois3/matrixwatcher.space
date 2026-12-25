@@ -3,64 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Matrix Watcher: are the worlds connected?</title>
-<meta name="description" content="Seven worlds that should know nothing about each other, from the Sun to Bitcoin. Ask a question and thousands of real readings form the answer. Open data, rules fixed in advance.">
+<title>Matrix Watcher: glitch or chance?</title>
+<meta name="description" content="A black cat walks through real time, cut into seven worlds from the Sun to Bitcoin. When three of them slip together, she walks past twice. Glitch or chance?">
 <meta name="author" content="Aleksejs Moisejevs">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
-<meta name="theme-color" content="#1420f0">
+<meta name="theme-color" content="#2fd67b">
 <link rel="canonical" href="https://matrixwatcher.space/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Matrix Watcher">
 <meta property="og:url" content="https://matrixwatcher.space/">
-<meta property="og:title" content="Are the worlds connected?">
-<meta property="og:description" content="Seven worlds, from the Sun to Bitcoin. Ask a question and thousands of real readings form the answer.">
+<meta property="og:title" content="Déjà vu?">
+<meta property="og:description" content="A black cat walks through real time, cut into seven worlds from the Sun to Bitcoin. When three of them slip together, she walks past twice. Glitch or chance?">
 <meta property="og:image" content="https://matrixwatcher.space/static/site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The word CONNECTED? made of thousands of white dots on bright blue">
+<meta property="og:image:alt" content="A black cat cut into seven slices walks past twice on bright green">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/static/manifest.json">
 <link rel="icon" href="/static/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/static/site/icon-180.png">
-<link rel="preload" href="/static/site/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/site/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/snapshots/site.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="/static/site/site.css">
 <script type="module" src="/static/site/main.js"></script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://matrixwatcher.space/#website","name":"Matrix Watcher","url":"https://matrixwatcher.space/","description":"An open experiment that checks whether unusual events in seven unrelated worlds coincide more often than chance.","inLanguage":"en","publisher":{"@id":"https://matrixwatcher.space/#org"}},
-{"@type":"WebApplication","@id":"https://matrixwatcher.space/#app","name":"Matrix Watcher","url":"https://matrixwatcher.space/","description":"A dialogue with open data: questions are answered by dots, and every dot is one real reading.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
+{"@type":"WebApplication","@id":"https://matrixwatcher.space/#app","name":"Matrix Watcher","url":"https://matrixwatcher.space/","description":"A cat walks through open data. Every unusual reading moves one of her seven slices.","applicationCategory":"EducationalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},
 {"@type":"Organization","@id":"https://matrixwatcher.space/#org","name":"Matrix Watcher","url":"https://matrixwatcher.space/","logo":"https://matrixwatcher.space/static/site/icon-512.png","foundingDate":"2025","founder":{"@type":"Person","name":"Aleksejs Moisejevs","url":"https://moisejevs.com"},"sameAs":["https://github.com/amois3/matrixwatcher.space","https://huggingface.co/datasets/amois3/matrix-watcher-multidomain"]}
 ]}
 </script>
 </head>
-<body class="talk">
-<canvas id="swarm" aria-hidden="true"></canvas>
+<body>
+<a class="skip" href="#moments">Skip the walk</a>
 <header>
-  <a class="brand" href="#connected"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="16" cy="5" r="4"/><circle cx="25.5" cy="10.5" r="4"/><circle cx="25.5" cy="21.5" r="4"/><circle cx="16" cy="27" r="4"/><circle cx="6.5" cy="21.5" r="4"/><circle cx="6.5" cy="10.5" r="4"/></g><circle cx="16" cy="16" r="4" fill="#d8ff3e"/></svg>Matrix Watcher</a>
-  <p id="count"></p>
-  <button id="all" type="button" aria-haspopup="dialog">All questions</button>
+  <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M10 6c7 3 12 7 15 12a30 30 0 0 1 14 0C42 13 47 9 54 6c3 9 4 18 3 27 0 14-11 25-25 25S7 47 7 33C6 24 7 15 10 6z"/><g fill="#f7ffb0"><circle cx="21.5" cy="34" r="7.5"/><circle cx="42.5" cy="34" r="7.5"/></g><g fill="#04140b"><ellipse cx="23.5" cy="34" rx="2" ry="5.4"/><ellipse cx="44.5" cy="34" rx="2" ry="5.4"/></g></svg>Matrix Watcher</a>
+  <nav aria-label="On this page"><a href="#moments">Glitches</a><a href="#real">The test</a><a href="#box">The box</a><a href="#storm">Predictions</a><a href="#worlds">Seven worlds</a></nav>
 </header>
 <main>
-  <h1 id="question" tabindex="-1">Are the worlds connected?</h1>
-  <p id="spoken" class="sr" aria-live="polite"></p>
-  <div id="stage"></div>
-  <div id="panel">
-    <p id="text">We watch seven worlds that should know nothing about each other, from the Sun to Bitcoin. No link between them has been proven.</p>
-    <button id="retry" type="button" hidden>Try again</button>
-    <div id="acts"></div>
-    <div id="next" role="group" aria-label="Next question"></div>
-    <form id="ask"><input id="own" autocomplete="off" enterkeyhint="send" maxlength="200" placeholder="Or ask in your own words" aria-label="Your question"><button>Ask</button></form>
-    <p id="consent" hidden>Allow Google Analytics? <button id="yes" type="button">Yes</button><button id="no" type="button">No</button></p>
+<section id="top" class="hero">
+  <canvas id="walk" aria-hidden="true"></canvas>
+  <h1 id="cut" aria-label="Déjà vu?">Déjà vu?</h1>
+  <p class="lead">A black cat walks through real time. She is cut into seven worlds, from the Sun to Bitcoin, and every unusual signal knocks her slice aside. When three worlds slip together, she walks past twice.</p>
+  <p id="now"><b>Loading</b><span>The readings are on their way.</span></p>
+  <div class="acts"><button id="glitch" type="button">Another glitch</button><button id="live" type="button" class="line">Right now</button></div>
+</section>
+
+<section id="found" hidden><h2>A link was found</h2><div id="findings"></div></section>
+
+<section id="moments" class="dark">
+  <h2>It happened again</h2>
+  <p class="lead" id="momentLead">Three worlds with nothing in common, all unusual within 15 minutes.</p>
+  <p class="lead" id="oddest" hidden></p>
+  <div class="moment">
+    <div class="when"><h3 id="momentWhen"></h3><p id="momentRare"></p>
+      <div class="acts"><button id="older" type="button">Earlier</button><button id="newer" type="button">Later</button><button id="rarest" type="button" class="line">The rarest</button></div></div>
+    <canvas id="slip" role="img" aria-label="The cat cut into seven slices. Each slice moves right by the minute its world became unusual."></canvas>
+    <ol id="clues"></ol>
   </div>
+</section>
+
+<section id="real">
+  <h2>Which cat is real?</h2>
+  <p class="lead" id="realLead">One of these nine summers happened in 2026. In the other eight we shuffled the days of every world, so nothing could be connected. The number says how often three worlds met.</p>
+  <div id="cats"></div>
+  <div class="verdict"><p id="verdict" aria-live="polite">Pick the one you believe.</p><button id="again" type="button" hidden>Nine new cats</button></div>
+</section>
+
+<section id="box" class="dark">
+  <canvas id="crate" aria-hidden="true"></canvas>
+  <div class="side"><h2 id="boxTitle">The answer is in the box</h2>
+  <p class="lead" id="boxText"></p>
+  <div class="acts" id="notify"></div><p id="notifySaid" aria-live="polite"></p></div>
+</section>
+
+<section id="storm">
+  <canvas id="fur" aria-hidden="true"></canvas>
+  <div class="side"><h2 id="stormTitle">Will she bristle?</h2>
+  <p class="big" id="stormBig"></p>
+  <p class="lead" id="stormText"></p>
+  <p id="stormScore"></p></div>
+  <div id="calls" hidden></div>
+</section>
+
+<section id="worlds" class="dark">
+  <h2>What she watches</h2>
+  <canvas id="seated" aria-hidden="true"></canvas>
+  <div id="list"></div>
+</section>
+
+<section id="trust">
+  <h2>Would she notice?</h2>
+  <p class="big" id="trustBig"></p>
+  <p class="lead" id="trustText"></p>
+</section>
 </main>
-<noscript>The answers here are drawn by JavaScript. Without it you can read <a href="/about/">what this is</a>, <a href="/methodology/">how we count</a>, <a href="/data-sources/">where the data is from</a> and <a href="/research/">what has been found</a>.</noscript>
-<div id="tip" hidden></div>
-<dialog id="sheet" aria-label="Details">
-  <button id="close" type="button">Close</button>
-  <div id="sheetBody"></div>
-  <nav id="pages" aria-label="Pages to read"><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/">Research</a></nav>
-</dialog>
+<footer class="dark">
+  <p>Seven worlds, one cat, every number open to checking.</p>
+  <nav aria-label="More"><a href="/about/">About</a><a href="/methodology/">How we count</a><a href="/data-sources/">Data sources</a><a href="/research/">Research</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">All the data</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></nav>
+  <p id="consent" hidden>May Google Analytics count this visit? <button id="yes" type="button">Yes</button> <button id="no" type="button">No</button></p>
+</footer>
+<noscript><p>The cat needs JavaScript. Without it you can read <a href="/about/">what this is</a>, <a href="/methodology/">how we count</a>, <a href="/data-sources/">where the data is from</a> and <a href="/research/">what has been found</a>.</p></noscript>
 </body>
 </html>

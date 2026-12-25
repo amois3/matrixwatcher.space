@@ -320,7 +320,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
             "observation:" + str(level.get("id") or when), "observations",
             "Unusual observations coincided",
             f"{domains} domains within 30 seconds. This is an observation, not a discovery.",
-            "/#today", when,
+            "/#moments", when,
         ))
     return events
 

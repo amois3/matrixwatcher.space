@@ -1,4 +1,4 @@
-"""The answer behind the public page: clean dots, honest gaps, no invented numbers."""
+"""The answer behind the public page: clean marks, honest gaps, no invented numbers."""
 
 import base64
 import json
@@ -29,12 +29,12 @@ def event(offset, source="solar_wind", parameter="solar_wind.speed", value=1.0, 
     return {"timestamp": START_AT + offset, "sensor_source": source, "parameter": parameter, "value": value, **extra}
 
 
-def test_only_clean_readings_of_the_shown_days_become_dots(tmp_path):
+def test_only_clean_readings_of_the_shown_days_become_marks(tmp_path):
     write(tmp_path / "anomalies", "2026-09-25",
           event(-60), {"timestamp": START_AT + 5, "cluster": {}},
           event(120, "earthquake", "earthquake.max_magnitude", 5.1234, metadata={"place": "Tonga"}),
           event(60), event(90, "wikimedia_edits"), event(95, "quantum_rng", "quantum_rng.randomness_score"),
-          event(99, "wikipedia_edits", "wikipedia_edits.edits_per_sec", 0.0, z_score=-9),
+          event(99, "wikipedia_edits", "wikipedia_edits.edits_per_sec", 0.0, z_score=-9), event(97, value=-9999.0),
           event(100, value=float("nan")))
     answer = build(tmp_path, EventStore(lambda record: False), {}, NOW)
     assert answer["days"] == 3 and answer["start"] == START_AT
@@ -96,10 +96,10 @@ def test_the_page_counts_coincidences_by_the_rule_of_the_study():
     lists = [json.loads((folder / "summer.json").read_text())["readings"]]
     lists += [sorted([round(rng.uniform(0, 600), 1), rng.randrange(7)] for _ in range(120)) for _ in range(20)]
     module = base64.b64encode((folder / "data.js").read_bytes()).decode()
-    script = (f"const {{episodes}} = await import('data:text/javascript;base64,{module}');"
+    script = (f"const {{moments}} = await import('data:text/javascript;base64,{module}');"
               "const lists = JSON.parse(await new Response(process.stdin).text());"
-              "console.log(JSON.stringify(lists.map(episodes)))")
+              "console.log(JSON.stringify(lists.map(list => moments(list).length)))")
     answer = subprocess.run(["node", "--input-type=module", "-e", script], input=json.dumps(lists),
                             capture_output=True, text=True, timeout=30, check=True)
-    expected = [count_episodes([(minute * 60, str(world)) for minute, world in events], 900) for events in lists]
+    expected = [count_episodes([(minute * 60, str(world)) for minute, world, *_ in events], 900) for events in lists]
     assert json.loads(answer.stdout) == expected and expected[0] == 52

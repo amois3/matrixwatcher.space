@@ -6,7 +6,7 @@
 <title>Research status: what Matrix Watcher has found so far</title>
 <meta name="description" content="The current state of the Matrix Watcher studies: exploratory reports, frozen tests on future data and what must happen before a finding is published.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
-<meta name="theme-color" content="#1420f0">
+<meta name="theme-color" content="#2fd67b">
 <link rel="canonical" href="https://matrixwatcher.space/research/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Matrix Watcher">
@@ -19,8 +19,9 @@
 <link rel="icon" href="/static/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/static/site/icon-180.png">
-<link rel="preload" href="/static/site/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/site/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/site/site.css">
+<script type="module" src="/static/site/pages.js"></script>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebPage", "@id": "https://matrixwatcher.space/research/#page", "url": "https://matrixwatcher.space/research/", "name": "What have we found?", "description": "The current state of the Matrix Watcher studies: exploratory reports, frozen tests on future data and what must happen before a finding is published.", "inLanguage": "en", "isPartOf": {"@id": "https://matrixwatcher.space/#website"}, "about": {"@id": "https://matrixwatcher.space/#app"}}
 </script>
@@ -28,11 +29,11 @@
 <body class="read">
 <a class="skip" href="#main">Skip to the text</a>
 <header class="top">
-  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="16" cy="5" r="4"/><circle cx="25.5" cy="10.5" r="4"/><circle cx="25.5" cy="21.5" r="4"/><circle cx="16" cy="27" r="4"/><circle cx="6.5" cy="21.5" r="4"/><circle cx="6.5" cy="10.5" r="4"/></g><circle cx="16" cy="16" r="4" fill="#d8ff3e"/></svg>Matrix Watcher</a><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/" aria-current="page">Research</a></nav>
+  <nav aria-label="Pages"><a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M10 6c7 3 12 7 15 12a30 30 0 0 1 14 0C42 13 47 9 54 6c3 9 4 18 3 27 0 14-11 25-25 25S7 47 7 33C6 24 7 15 10 6z"/><g fill="#f7ffb0"><circle cx="21.5" cy="34" r="7.5"/><circle cx="42.5" cy="34" r="7.5"/></g><g fill="#04140b"><ellipse cx="23.5" cy="34" rx="2" ry="5.4"/><ellipse cx="44.5" cy="34" rx="2" ry="5.4"/></g></svg>Matrix Watcher</a><a href="/about/">About</a><a href="/methodology/">Methodology</a><a href="/data-sources/">Data sources</a><a href="/research/" aria-current="page">Research</a></nav>
   <h1>What have we found?</h1>
-  <p>Many coincidences, and no proven link between the worlds. Here is what is running, what is finished and where to read the raw reports.</p>
+  <p class="intro">Many coincidences, and no proven link between the worlds. Here is what is running, what is finished and where to read the raw reports.</p>
+  <canvas id="pet" data-pose="sit" aria-hidden="true"></canvas>
 </header>
-<div class="edge" aria-hidden="true"></div>
 <main id="main" class="text">
 <p class="key">A coincidence becomes a finding only after a test with rules fixed in advance, enough data, and an independent repeat.</p>
 <h2>Running now</h2>
@@ -54,8 +55,11 @@
 <p>The <a href="/api/research/findings">registry of findings</a> is kept by hand. No program can write to it, and an entry requires a link to an independent repeat. It was empty when this page was written.</p>
 <h2>Not a warning system</h2>
 <p>Do not use this experiment for decisions about safety or money. For magnetic storms there is the <a href="https://www.swpc.noaa.gov/">NOAA Space Weather Prediction Center</a>, for earthquakes the <a href="https://earthquake.usgs.gov/">USGS</a>.</p>
-<nav class="asks" aria-label="Ask the site"><a href="/#certain">When will you know?</a><a href="/#notify">Tell me when you know</a><a href="/#pairs">Which pairs did you check?</a></nav>
+<nav class="asks" aria-label="On the main page"><a href="/#box">The answer is in the box</a><a href="/#storm">Predictions</a><a href="/#real">Find the real cat</a></nav>
 </main>
-<footer class="foot"><a href="/">Ask a question</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">Open data</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></footer>
+<footer class="dark">
+  <p>Seven worlds, one cat, every number open to checking.</p>
+  <nav aria-label="More"><a href="/">Back to the cat</a><a href="https://huggingface.co/datasets/amois3/matrix-watcher-multidomain">All the data</a><a href="https://github.com/amois3/matrixwatcher.space">Source code</a><a href="https://moisejevs.com">Aleksejs Moisejevs</a></nav>
+</footer>
 </body>
 </html>
