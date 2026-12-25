@@ -1,0 +1,9 @@
+[Unit]
+Description=Timer: Matrix Watcher storm forecast against NOAA and persistence
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target
