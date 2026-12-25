@@ -17,7 +17,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("MATRIX_WATCHER_WEB_PORT", "5555"))
 CHECK_INTERVAL = 15
-START_GRACE = 60
+START_GRACE = 240  # a cold start on the busy laptop takes about two minutes
 ANSWER_TIMEOUT = 10
 FAILURES_BEFORE_RESTART = 3
 STOP_TIMEOUT = 20
