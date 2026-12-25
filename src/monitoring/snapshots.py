@@ -4,6 +4,9 @@ Once a minute this job asks the local API for each public report and stores
 the answer. The site serves the files under /snapshots/. The number of
 visitors no longer matters, and when a report cannot be refreshed the last good
 copy stays in place with its own time stamp.
+
+A web server that is down or restarting is not a failure of this job: the
+watchdog looks after it. Wrong or oversized answers are.
 """
 
 from __future__ import annotations
@@ -64,7 +67,7 @@ def main() -> None:
     index = refresh(args.out, args.base_url)
     failed = sorted(name for name, entry in index["snapshots"].items() if not entry["ok"])
     print(json.dumps({"saved": len(index["snapshots"]) - len(failed), "failed": failed}))
-    if failed:
+    if any(index["snapshots"][name]["error"] != "ConnectionError" for name in failed):
         raise SystemExit(1)
 
 

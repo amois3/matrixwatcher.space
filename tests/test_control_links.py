@@ -26,11 +26,12 @@ def test_link_is_found_when_present_and_missed_when_absent():
     source = _days(lambda d: d * 7 % 24)
     assert cl.check_link(source, [ts + 7200 for ts in source], 3600, 21600, 200)["result"] == "found"
     assert cl.check_link(source, [ts - 7200 for ts in source], 3600, 21600, 200)["result"] == "missed"
-    assert cl.check_link(source, source[:3], 3600, 21600, 200)["result"] == "too_few_events"
+    few = cl.check_link(source, [ts + 7200 for ts in source[:19]], 3600, 21600, 200)
+    assert few["p_value"] < 0.05 and few["result"] == "too_few_events"
     assert cl.check_link(source, [], 0, 1)["result"] == "no_events"
 
 
 def test_unavailable_source_is_not_reported_as_a_miss():
     report = cl.build_report({}, None, None, T0, T0 + 1, 10)
-    assert report["checked"] == 0
+    assert report["checked"] == 0 and report["not_enough_data"] == 1
     assert [link["result"] for link in report["links"]] == ["no_events", "source_unavailable", "source_unavailable"]
