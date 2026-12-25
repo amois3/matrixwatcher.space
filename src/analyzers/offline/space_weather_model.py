@@ -20,11 +20,13 @@ import math
 import pickle
 import time
 import warnings
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from ...storage import daylog
+from ...storage.atomic import write_json, write_text
 
 warnings.filterwarnings("ignore")
 
@@ -61,8 +63,16 @@ def _newell_proxy(speed: np.ndarray, bt: np.ndarray, bz: np.ndarray) -> np.ndarr
     return ((v / 400.0) ** 1.333) * ((b / 5.0) ** 0.667) * (frac ** 1.5)
 
 
+def full_hours(df: pd.DataFrame) -> pd.DataFrame:
+    """One row per hour. Lags count rows, so an outage must stay visible as
+    empty rows instead of joining the hours before and after it."""
+    hours = df.sort_values("hour_utc").drop_duplicates("hour_utc").set_index("hour_utc")
+    grid = np.arange(hours.index.min(), hours.index.max() + 1, 3600)
+    return hours.reindex(grid).rename_axis("hour_utc").reset_index()
+
+
 def build_hourly_feature_frame(df_1h: pd.DataFrame) -> pd.DataFrame:
-    df = df_1h.sort_values("hour_utc").reset_index(drop=True).copy()
+    df = full_hours(df_1h)
     kp = df["kp_index"].astype(float)
     spd = df["solar_wind_speed"].astype(float)
     den = df["solar_wind_density"].astype(float)
@@ -281,33 +291,16 @@ def train_model(parquet_1h: Path = Path("exports/hf_dataset/aligned_1h/all_hours
         pickle.dump(bundle, fh)
     tmp_pkl.replace(model_dir / "kp_storm_1h6h.pkl")
 
-    tmp_meta = (model_dir / "kp_storm_1h6h_meta.json.tmp")
-    tmp_meta.write_text(json.dumps(meta, indent=2), encoding="utf-8")
-    tmp_meta.replace(model_dir / "kp_storm_1h6h_meta.json")
+    write_json(model_dir / "kp_storm_1h6h_meta.json", meta, indent=2)
     return meta
 
 
 def _load_recent_records(logs: Path, sensor: str, since_ts: float, until_ts: float) -> list[dict]:
     records = []
-    start_day = datetime.fromtimestamp(since_ts, tz=timezone.utc).date()
-    end_day = datetime.fromtimestamp(until_ts, tz=timezone.utc).date()
-    day = start_day
-    while day <= end_day:
-        p = logs / sensor / f"{day.isoformat()}.jsonl"
-        if p.exists():
-            try:
-                for line in p.open(encoding="utf-8"):
-                    try:
-                        rec = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    ts = _finite(rec.get("timestamp") or rec.get("observed_at"))
-                    if ts is not None and since_ts <= ts <= until_ts:
-                        rec["_ts"] = ts
-                        records.append(rec)
-            except OSError:
-                pass
-        day = datetime.fromtimestamp(datetime(day.year, day.month, day.day, tzinfo=timezone.utc).timestamp() + 86400, tz=timezone.utc).date()
+    for rec in daylog.iter_records(logs / sensor, since_ts, until_ts + 1):
+        if rec["timestamp"] <= until_ts:
+            rec["_ts"] = float(rec["timestamp"])
+            records.append(rec)
     records.sort(key=lambda r: r["_ts"])
     return records
 
@@ -424,22 +417,11 @@ def _status_label(p_storm: float, p_active: float) -> tuple[str, str]:
 
 
 def _load_ledger(path: Path) -> list[dict]:
-    if not path.exists():
-        return []
-    entries = []
-    for line in path.open(encoding="utf-8"):
-        try:
-            entries.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return entries
+    return [entry for entry in daylog.iter_file(path) if "issued_at" in entry]
 
 
 def _save_ledger(path: Path, entries: list[dict]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text("\n".join(json.dumps(e, separators=(",", ":")) for e in entries) + ("\n" if entries else ""), encoding="utf-8")
-    tmp.replace(path)
+    write_text(path, "".join(json.dumps(e, separators=(",", ":")) + "\n" for e in entries))
 
 
 def predict_and_score_live(logs: Path = Path("logs"), model_dir: Path = MODEL_DIR,
@@ -500,9 +482,9 @@ def predict_and_score_live(logs: Path = Path("logs"), model_dir: Path = MODEL_DI
                 "p_kp5": round(p5, 4),
                 "pred_peak_kp": round(peak_kp, 2),
                 "scored": False,
+                # The model is retrained weekly; a score belongs to one version.
+                "model_trained_at": meta["trained_at"],
             })
-            # Keep last 2000 entries (~40 days of 30-min forecasts)
-            entries = entries[-2000:]
             dirty = True
 
     if dirty:
@@ -555,9 +537,7 @@ def predict_and_score_live(logs: Path = Path("logs"), model_dir: Path = MODEL_DI
         "training_rows": meta["training_rows"],
     }
     if record_to_ledger:
-        tmp = (model_dir / "kp_live_forecast.json.tmp")
-        tmp.write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
-        tmp.replace(model_dir / "kp_live_forecast.json")
+        write_json(model_dir / "kp_live_forecast.json", snapshot, indent=2)
     return snapshot
 
 

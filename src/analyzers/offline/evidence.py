@@ -17,7 +17,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..online.cluster_detector import source_domain
-from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES, quantum_source
+from ...storage import daylog
+from ...storage.atomic import write_json
 from .shuffle_test import load_anomalies_from_logs
 
 WINDOWS = (30, 300, 900)
@@ -44,19 +46,11 @@ def verified_quantum_times(logs_root: Path, days: int) -> set[float]:
     """Recover provenance for legacy anomalies from exact raw sample times."""
     verified = set()
     directory = logs_root / "quantum_rng"
-    for path in sorted(directory.glob("*.jsonl"), reverse=True)[:days + 2]:
-        try:
-            with path.open(encoding="utf-8") as stream:
-                for line in stream:
-                    try:
-                        record = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    ts = record.get("timestamp")
-                    if record.get("source") in VERIFIED_QUANTUM_SOURCES and isinstance(ts, (int, float)):
-                        verified.add(float(ts))
-        except OSError:
-            continue
+    for path in daylog.recent_files(directory, days + 2):
+        for record in daylog.iter_file(path):
+            ts = daylog.timestamp_of(record)
+            if ts is not None and quantum_source(record) in VERIFIED_QUANTUM_SOURCES:
+                verified.add(ts)
     return verified
 
 
@@ -171,17 +165,15 @@ def main() -> None:
     parser.add_argument("--days", type=int, default=120)
     parser.add_argument("--iterations", type=int, default=500)
     args = parser.parse_args()
-    records = load_anomalies_from_logs(args.logs, args.days)
+    # Two spare day files: names can follow local days, records are cut below.
+    records = load_anomalies_from_logs(args.logs, args.days + 2)
     events = domain_events(
         records, after=max(DETECTOR_EPOCH, time.time() - args.days * 86400),
         verified_quantum=verified_quantum_times(Path(args.logs).parent, args.days),
     )
     report = analyze(events, iterations=args.iterations)
     destination = Path(args.out)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary = destination.with_suffix(".tmp")
-    temporary.write_text(json.dumps(report, indent=2))
-    temporary.replace(destination)
+    write_json(destination, report, indent=2)
     print(json.dumps({"anomaly_records": report["anomaly_records"], "windows": report["windows"]}))
 
 

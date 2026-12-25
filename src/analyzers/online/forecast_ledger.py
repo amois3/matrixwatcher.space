@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ...monitoring.coverage import _issues
+from ...storage import daylog
 
 START_AT = datetime(2026, 9, 24, tzinfo=timezone.utc).timestamp()
 END_AT = START_AT + 120 * 86400
@@ -89,17 +91,9 @@ def target_coverage_complete(logs: Path, target: str, start: float, end: float) 
     """
     interval = TARGET_INTERVALS[target]
     tolerance = max(120, 3 * interval)
-    day = datetime.fromtimestamp(start - tolerance, timezone.utc).date()
-    final = datetime.fromtimestamp(end + tolerance, timezone.utc).date()
-    times = []
-    while day <= final:
-        path = logs / target / f"{day.isoformat()}.jsonl"
-        for record in _read_jsonl(path):
-            ts = record.get("timestamp")
-            if (isinstance(ts, (int, float)) and start - tolerance <= ts <= end + tolerance
-                    and not _issues(target, record)):
-                times.append(float(ts))
-        day += timedelta(days=1)
+    times = [float(record["timestamp"])
+             for record in daylog.iter_records(logs / target, start - tolerance, end + tolerance + 1)
+             if record["timestamp"] <= end + tolerance and not _issues(target, record)]
     times.sort()
     if not times or times[0] > start + tolerance or times[-1] < end - tolerance:
         return False
@@ -108,16 +102,10 @@ def target_coverage_complete(logs: Path, target: str, start: float, end: float) 
 
 def persisted_target_episode(logs: Path, target: str, start: float, end: float) -> float | None:
     """Recover a target episode persisted just before a collector crash."""
-    day = datetime.fromtimestamp(start - EPISODE_GAP_SECONDS, timezone.utc).date()
-    final = datetime.fromtimestamp(end, timezone.utc).date()
-    times = []
-    while day <= final:
-        for record in _read_jsonl(logs / "anomalies" / f"{day.isoformat()}.jsonl"):
-            ts = record.get("detected_at")
-            if (record.get("sensor_source") == target and isinstance(ts, (int, float))
-                    and start - EPISODE_GAP_SECONDS <= ts < end):
-                times.append(float(ts))
-        day += timedelta(days=1)
+    times = [float(record["detected_at"])
+             for record in daylog.iter_records(logs / "anomalies", start - EPISODE_GAP_SECONDS, end,
+                                               clock="detected_at")
+             if record.get("sensor_source") == target]
     last = None
     for ts in sorted(times):
         if last is None or ts - last > EPISODE_GAP_SECONDS:
@@ -132,6 +120,9 @@ class ForecastLedger:
                  raw_logs: Path = Path("logs")):
         self.root = root
         self.raw_logs = raw_logs
+        # Forecasts are issued on the event loop and settled in a scheduler
+        # thread, so every change of the dictionaries takes this lock.
+        self._lock = threading.RLock()
         self.issued = {row["id"]: row for row in _read_jsonl(root / "issued.jsonl") if "id" in row}
         self.outcomes = {row["id"]: row for row in _read_jsonl(root / "outcomes.jsonl") if "id" in row}
         self.last_source = {}
@@ -146,6 +137,10 @@ class ForecastLedger:
                 self.last_target[target] = max(self.last_target.get(target, 0), row["detected_at"])
 
     def record_anomaly(self, anomaly, detected_at: float | None = None) -> list[dict]:
+        with self._lock:
+            return self._record_anomaly(anomaly, detected_at)
+
+    def _record_anomaly(self, anomaly, detected_at: float | None = None) -> list[dict]:
         now = time.time() if detected_at is None else detected_at
         if not START_AT <= now < END_AT:
             return []
@@ -186,16 +181,21 @@ class ForecastLedger:
         row = {"id": issued["id"], "resolved_at": now, "outcome": outcome,
                "status": "scored" if outcome is not None else "unscorable",
                "reason": reason}
-        _append_jsonl(self.root / "outcomes.jsonl", row)
-        self.outcomes[issued["id"]] = row
+        with self._lock:
+            if issued["id"] in self.outcomes:
+                return
+            _append_jsonl(self.root / "outcomes.jsonl", row)
+            self.outcomes[issued["id"]] = row
 
     def settle_due(self, now: float | None = None, coverage_check=None) -> int:
         now = time.time() if now is None else now
         check = coverage_check or (lambda target, start, end: target_coverage_complete(self.raw_logs, target, start, end))
         resolved = 0
-        for issued in self.issued.values():
-            if issued["id"] in self.outcomes or now < issued["issued_at"] + issued["lag_max_seconds"] + SETTLEMENT_GRACE_SECONDS:
-                continue
+        with self._lock:
+            due = [issued for issued in self.issued.values()
+                   if issued["id"] not in self.outcomes
+                   and now >= issued["issued_at"] + issued["lag_max_seconds"] + SETTLEMENT_GRACE_SECONDS]
+        for issued in due:
             start = issued["issued_at"] + issued["lag_min_seconds"]
             end = issued["issued_at"] + issued["lag_max_seconds"]
             recovered = persisted_target_episode(self.raw_logs, issued["target"], start, end)
@@ -212,8 +212,10 @@ class ForecastLedger:
     def report(self, now: float | None = None) -> dict:
         now = time.time() if now is None else now
         rows = []
+        with self._lock:
+            issued_rows = list(self.issued.values())
         for rule in RULES:
-            forecasts = [row for row in self.issued.values() if row["rule"] == rule.id]
+            forecasts = [row for row in issued_rows if row["rule"] == rule.id]
             scored = [(item, self.outcomes[item["id"]]["outcome"]) for item in forecasts
                       if item["id"] in self.outcomes and self.outcomes[item["id"]]["status"] == "scored"]
             n = len(scored)

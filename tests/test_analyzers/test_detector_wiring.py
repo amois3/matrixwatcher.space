@@ -5,7 +5,6 @@ These lock in the fixes from the deep audit (weather/blockchain/news were
 silently unable to ever produce an anomaly because of field-name / window bugs).
 """
 
-import time
 
 from src.analyzers.online.threshold_detector import ThresholdDetector
 from src.core.types import Event, EventType

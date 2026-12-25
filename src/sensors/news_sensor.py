@@ -8,16 +8,16 @@ import logging
 import math
 import re
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from typing import Any
-from xml.etree import ElementTree
+from xml.etree.ElementTree import Element, ParseError
 
 import aiohttp
+from defusedxml import ElementTree
 
 from .base import BaseSensor, SensorConfig
 from ..core.types import SensorReading
 from ..core.event_bus import EventBus
-from ..utils.statistics import shannon_entropy
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,8 @@ class NewsSensor(BaseSensor):
         config: SensorConfig | None = None,
         event_bus: EventBus | None = None,
         feeds: list[dict[str, str]] | None = None,
-        max_items_per_feed: int = 10
+        max_items_per_feed: int = 10,
+        max_gap_seconds: float = 900.0
     ):
         """Initialize News Sensor.
         
@@ -61,13 +62,16 @@ class NewsSensor(BaseSensor):
             event_bus: Event bus for publishing
             feeds: List of RSS feeds with 'url' and 'name' keys
             max_items_per_feed: Maximum items to collect per feed
+            max_gap_seconds: After a longer gap a feed starts a new baseline
         """
         super().__init__("news", config, event_bus)
         self.feeds = feeds or DEFAULT_RSS_FEEDS
         self.max_items_per_feed = max_items_per_feed
         
         # Track seen headlines to detect new ones
-        self._seen_hashes: set[str] = set()
+        self._seen_hashes: OrderedDict[str, None] = OrderedDict()
+        self.max_gap_seconds = max_gap_seconds
+        self._feed_last_success: dict[str, float] = {}
     
     async def collect(self) -> SensorReading:
         """Collect news from all feeds."""
@@ -88,12 +92,6 @@ class NewsSensor(BaseSensor):
         successful = sum(1 for stat in feed_stats if stat["success"])
         if not successful:
             raise RuntimeError("All news feeds failed")
-        # The first poll establishes which headlines already exist; it is not
-        # evidence of a sudden burst of newly published stories.
-        if not getattr(self, "_baseline_ready", False):
-            new_items_count = 0
-            self._baseline_ready = True
-        
         # Calculate aggregate entropy
         all_text = " ".join(item["headline"] for item in all_items)
         aggregate_entropy = self._calculate_entropy(all_text) if all_text else 0
@@ -170,15 +168,24 @@ class NewsSensor(BaseSensor):
                     if item_data["is_new"]:
                         new_items += 1
             
+            # The first poll of a feed, and the first one after a gap, only
+            # show which headlines exist by now. Counting them as new would
+            # turn every restart or outage into a "publication burst".
+            now = time.monotonic()
+            last = self._feed_last_success.get(name)
+            baseline = last is None or now - last > self.max_gap_seconds
+            self._feed_last_success[name] = now
+            
             return items, {
                 "feed": name,
                 "success": True,
                 "error": None,
                 "items_count": len(items),
-                "new_items": new_items
+                "new_items": 0 if baseline else new_items,
+                "baseline": baseline
             }
             
-        except ElementTree.ParseError as e:
+        except ParseError as e:
             logger.warning(f"Failed to parse RSS from {name}: {e}")
             return [], {
                 "feed": name,
@@ -199,7 +206,7 @@ class NewsSensor(BaseSensor):
     
     def _parse_item(
         self, 
-        item_elem: ElementTree.Element, 
+        item_elem: Element, 
         source: str
     ) -> dict[str, Any] | None:
         """Parse a single RSS item.
@@ -228,12 +235,12 @@ class NewsSensor(BaseSensor):
         
         # Check if new
         is_new = headline_hash not in self._seen_hashes
-        self._seen_hashes.add(headline_hash)
+        self._seen_hashes[headline_hash] = None
+        self._seen_hashes.move_to_end(headline_hash)
         
         # Limit seen hashes to prevent memory growth
-        if len(self._seen_hashes) > 10000:
-            # Remove oldest half
-            self._seen_hashes = set(list(self._seen_hashes)[5000:])
+        while len(self._seen_hashes) > 10000:
+            self._seen_hashes.popitem(last=False)
         
         # Calculate text metrics
         text_length = len(headline)

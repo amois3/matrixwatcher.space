@@ -3,17 +3,14 @@
 Tracks sensor status, API quotas, calibration status, and exposes health endpoint.
 """
 
-import asyncio
-import json
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 from aiohttp import web
 
 from ..core.types import SensorStatus
-from .calibration_tracker import get_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +71,8 @@ class HealthMonitor:
         port: int = 8080,
         failure_threshold: int = 3,
         failure_window: float = 30.0,
-        on_sensor_disabled: Callable[[str], None] | None = None
+        on_sensor_disabled: Callable[[str], None] | None = None,
+        host: str = "127.0.0.1"
     ):
         """Initialize health monitor.
         
@@ -83,7 +81,9 @@ class HealthMonitor:
             failure_threshold: Consecutive failures before disabling
             failure_window: Time window for failure detection (seconds)
             on_sensor_disabled: Callback when sensor is disabled
+            host: Address to listen on; local only by default
         """
+        self.host = host
         self.port = port
         self.failure_threshold = failure_threshold
         self.failure_window = failure_window
@@ -275,14 +275,6 @@ class HealthMonitor:
         healthy_sensors = sum(1 for h in self._sensors.values() if h.status == SensorStatus.RUNNING)
         total_sensors = len(self._sensors)
         
-        # Calibration status
-        try:
-            from .auto_calibrator import get_auto_calibrator
-            calibration_stats = get_auto_calibrator().get_calibration_status()
-        except Exception as e:
-            logger.error(f"Failed to get calibration stats: {e}")
-            calibration_stats = {"error": str(e)}
-        
         return {
             "status": "healthy" if healthy_sensors == total_sensors else "degraded",
             "uptime_seconds": round(now - self._start_time, 1),
@@ -290,7 +282,6 @@ class HealthMonitor:
             "sensors_healthy": healthy_sensors,
             "sensors_total": total_sensors,
             "api_quotas": quotas_status,
-            "calibration": calibration_stats,
             "timestamp": now
         }
     
@@ -323,10 +314,10 @@ class HealthMonitor:
         self._runner = web.AppRunner(self._app)
         await self._runner.setup()
         
-        site = web.TCPSite(self._runner, "0.0.0.0", self.port)
+        site = web.TCPSite(self._runner, self.host, self.port)
         await site.start()
         
-        logger.info(f"Health monitor started on port {self.port}")
+        logger.info(f"Health monitor started on {self.host}:{self.port}")
     
     async def stop(self) -> None:
         """Stop the health monitor."""

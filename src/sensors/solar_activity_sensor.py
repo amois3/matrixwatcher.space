@@ -16,9 +16,10 @@ Endpoints (real-time, no API key):
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import math
 from datetime import datetime, timezone
-from typing import Any
 
 import aiohttp
 
@@ -109,9 +110,13 @@ class SolarActivitySensor(BaseSensor):
 
     async def collect(self) -> SensorReading:
         async with aiohttp.ClientSession() as session:
-            f107_data = await self._fetch_json(session, self.F107_URL) or []
-            xray_data = await self._fetch_json(session, self.XRAY_URL) or []
-            proton_data = await self._fetch_json(session, self.PROTON_URL) or []
+            f107_data, xray_data, proton_data = [
+                result or [] for result in await asyncio.gather(
+                    self._fetch_json(session, self.F107_URL),
+                    self._fetch_json(session, self.XRAY_URL),
+                    self._fetch_json(session, self.PROTON_URL),
+                )
+            ]
 
         f107_flux, f107_change_pct = parse_f107(f107_data)
         xray_peak, flare_class = parse_xray_peak(xray_data)
@@ -119,7 +124,6 @@ class SolarActivitySensor(BaseSensor):
         proton_100mev = parse_proton(proton_data, ">=100 MeV")
 
         # log-scale convenience: A1.0 = 1e-7 -> -7.0
-        import math
         xray_log = math.log10(xray_peak) if (xray_peak and xray_peak > 0) else None
 
         # Coarse "any data?" check
@@ -138,6 +142,10 @@ class SolarActivitySensor(BaseSensor):
         data: dict = {
             "flare_class": flare_class,
             "proton_event_in_progress": is_proton_event,
+            # Named separately from ``quality``: the running study's coverage
+            # gate reads ``quality`` and was frozen without this check.
+            "feeds_missing": [label for label, value in (
+                ("F10.7", f107_flux), ("X-ray", xray_peak), ("protons", proton_10mev)) if value is None],
             "fetched_at_utc": datetime.now(tz=timezone.utc).isoformat(),
         }
         if f107_flux is not None:

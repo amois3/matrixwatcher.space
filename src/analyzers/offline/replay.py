@@ -33,9 +33,11 @@ import time
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta, date as date_cls
 from pathlib import Path
-from typing import Any, Iterable, Iterator
+from typing import Iterable, Iterator
 
 from ...core.types import Event, EventType
+from ...sensors.quantum_rng_sensor import VERIFIED_QUANTUM_SOURCES, quantum_source
+from ...storage import daylog
 from ..online.anomaly_index import AnomalyIndexCalculator
 from ..online.cluster_detector import ClusterDetector
 from ..online.hybrid_detector import HybridDetector
@@ -98,27 +100,13 @@ def iter_records_for_date(logs_root: Path, sensors: Iterable[str], day: date_cls
     differ (e.g. quantum_rng records store the real entropy source).
     """
     records: list[tuple[float, str, dict]] = []
-    date_str = day.strftime("%Y-%m-%d")
+    start = daylog.day_start(day)
     for sensor in sensors:
         sensor_dir = logs_root / sensor
         if not sensor_dir.is_dir():
             continue
-        for f in sorted(sensor_dir.glob(f"{date_str}*.jsonl")):
-            try:
-                with f.open() as fh:
-                    for line in fh:
-                        line = line.strip()
-                        if not line:
-                            continue
-                        try:
-                            rec = json.loads(line)
-                        except json.JSONDecodeError:
-                            continue
-                        ts = rec.get("timestamp")
-                        if isinstance(ts, (int, float)):
-                            records.append((float(ts), sensor, rec))
-            except OSError as e:
-                logger.warning("could not read %s: %s", f, e)
+        records.extend((float(rec["timestamp"]), sensor, rec)
+                       for rec in daylog.iter_records(sensor_dir, start, start + daylog.DAY_SECONDS))
     records.sort(key=lambda x: x[0])
     return iter(records)
 
@@ -182,7 +170,7 @@ class Pipeline:
 
     def process_event(self, event: Event) -> tuple[list[dict], list[dict]]:
         """Process one historical event, returning (anomaly_records, cluster_records)."""
-        if event.source == "quantum_rng" and event.payload.get("source") != "anu_quantum":
+        if event.source == "quantum_rng" and quantum_source(event.payload) not in VERIFIED_QUANTUM_SOURCES:
             return [], []
         # Pattern-tracker event detection (uses event timestamp as the clock)
         self.pattern_tracker.check_events(event.payload, current_time=event.timestamp)
