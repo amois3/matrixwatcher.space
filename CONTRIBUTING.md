@@ -19,7 +19,7 @@ python -m pytest tests -q
 ruff check
 ```
 
-The dashboard runs with `python run_pwa.py`; the collector runs with `python main.py`. Review the [README](README.md) and `/api/coverage` before interpreting a missing result.
+The site runs with `python run_pwa.py`; the collector runs with `python main.py`. Review the [README](README.md) and `/api/coverage` before interpreting a missing result.
 
 ## Research changes
 

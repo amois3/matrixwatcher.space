@@ -1,42 +1,23 @@
 {
-  "name": "Matrix Watcher — Open Data Anomaly Experiment",
+  "name": "Matrix Watcher",
   "short_name": "Matrix Watcher",
-  "description": "Open-source observatory for public measurements, source coverage, geomagnetic storm forecasts and cross-domain anomaly research.",
-  "start_url": "/",
+  "description": "A black cat walks through real time, cut into seven worlds. When three of them slip together, she walks past twice.",
   "id": "/",
-  "display": "standalone",
-  "background_color": "#040507",
-  "theme_color": "#040507",
-  "orientation": "any",
+  "start_url": "/",
   "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
   "lang": "en",
-  "categories": ["science", "utilities"],
+  "background_color": "#2fd67b",
+  "theme_color": "#2fd67b",
+  "categories": ["science", "education"],
   "icons": [
-    {
-      "src": "/static/brand/observatory-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/static/brand/observatory-maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/static/brand/observatory-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/static/brand/observatory-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    {"src": "/static/site/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/site/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/site/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
-  "screenshots": [],
-  "prefer_related_applications": false
+  "shortcuts": [
+    {"name": "Latest glitch", "url": "/#moments"},
+    {"name": "Predictions", "url": "/#storm"}
+  ]
 }

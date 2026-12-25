@@ -297,15 +297,8 @@ def format_level_event(anomaly: dict) -> dict | None:
     
     timestamp = anomaly.get("timestamp", time.time())
     
-    # Get sources with icons (kept in sync with the digest's DIGEST_SOURCE map)
-    source_icons = {
-        "crypto": "crypto", "quantum_rng": "quantum", "space_weather": "space_weather",
-        "solar_activity": "solar", "volcanic_activity": "volcanic", "weather": "weather",
-        "earthquake": "earthquake", "blockchain": "blockchain", "news": "news",
-    }
-    
     # Per source, show the ACTUAL fact — concrete value, not a restated rule.
-    # e.g. "🌍 Earthquake — M5.3", "☀️ Solar Activity — M1.2 flare", "🎲 Quantum — 0.94".
+    # e.g. "Earthquake: M5.3", "Solar Activity: M1.2 flare".
     # First occurrence of each source wins.
     sources = []
     source_detail: dict[str, str] = {}
@@ -325,22 +318,11 @@ def format_level_event(anomaly: dict) -> dict | None:
                     detail = f"{detail} · {place}"
             source_detail[src] = detail
 
-    def _fmt_source(s: str) -> str:
-        iid = source_icons.get(s, "clusters")
-        icon = (f'<svg class="mw-ic" style="width:15px;height:15px;color:var(--neon-blue);'
-                f'vertical-align:-2px;margin-right:5px"><use href="#ic-{iid}"/></svg>')
-        name = s.replace("_", " ").title()
-        detail = source_detail.get(s, "")
-        if detail:
-            return f"{icon}{name}<span style=\"opacity:.55\"> — {html.escape(detail)}</span>"
-        return f"{icon}{name}"
+    sources_formatted = [": ".join(filter(None, (source.replace("_", " ").title(), html.escape(source_detail.get(source, "")))))
+                         for source in sources]
 
-    sources_formatted = [_fmt_source(s) for s in sources]
-    
     # Level descriptions (must match digest_generator.LEVEL_NAME exactly)
     level_names = {3: "Three-domain coincidence", 4: "Four-domain coincidence", 5: "Five-domain coincidence"}
-
-    level_colors = {3: "var(--neon-orange)", 4: "var(--neon-orange)", 5: "var(--neon-red)"}
 
     # Deviation = how many times above the normal background (the honest ratio
     # the anomaly index already computed). The old code used index/5, an
@@ -370,7 +352,6 @@ def format_level_event(anomaly: dict) -> dict | None:
         "id": f"level_{timestamp}",
         "level": level,
         "level_name": level_names.get(level, "Anomaly"),
-        "level_icon": f'<svg class="mw-ic" style="width:14px;height:14px;color:{level_colors.get(level, "var(--neon-blue)")};vertical-align:-2px"><use href="#ic-clusters"/></svg>',
         "sources": sources,
         "sources_formatted": sources_formatted,
         "sources_str": " + ".join(sources),
