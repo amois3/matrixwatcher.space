@@ -78,3 +78,9 @@ def test_telegram_text_is_plain():
     alert = Alert(AlertType.SYSTEM_ERROR, AlertPriority.HIGH, "weather_grid", "a_b")
     payload = AlertingSystem()._format_payload(alert, "telegram")
     assert "parse_mode" not in payload and "weather_grid" in payload["text"]
+
+
+def test_a_failed_job_without_a_webhook_does_not_fail_the_reporter(monkeypatch):
+    monkeypatch.setattr(data_health, "_webhook", lambda: None)
+    monkeypatch.setattr("sys.argv", ["data_health", "--unit-failed", "x.service"])
+    assert data_health.main() == 0
