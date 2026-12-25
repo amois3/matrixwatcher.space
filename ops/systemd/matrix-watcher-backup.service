@@ -1,0 +1,15 @@
+[Unit]
+Description=Matrix Watcher daily backup
+OnFailure=matrix-watcher-failure@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh ops/backup.py
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal
+Nice=18
+NoNewPrivileges=true

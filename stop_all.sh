@@ -1,12 +1,9 @@
 #!/bin/bash
-# Matrix Watcher - Stop All Services
-echo "=== Stopping Matrix Watcher Services ==="
-
-pkill -f "main.py" 2>/dev/null && echo "Stopped: main.py"
-pkill -f "run_pwa.py" 2>/dev/null && echo "Stopped: run_pwa.py"
-pkill -f "pwa_watchdog.py" 2>/dev/null && echo "Stopped: pwa_watchdog.py"
-pkill -f "oracle_instance_creator.py" 2>/dev/null && echo "Stopped: oracle_instance_creator.py"
-pkill -f "cloudflared tunnel run" 2>/dev/null && echo "Stopped: cloudflared tunnel"
-
-echo ""
-echo "All services stopped."
+# Stop the timers, the collector and the web server. Nothing else is touched.
+set -euo pipefail
+cd "$(dirname "$0")"
+for timer in ops/systemd/*.timer; do
+    systemctl --user stop "$(basename "$timer")"
+done
+systemctl --user stop matrix-watcher-watchdog.service matrix-watcher-main.service
+echo "Stopped. The Cloudflare tunnel is a separate service and still runs."

@@ -1,0 +1,15 @@
+[Unit]
+Description=Matrix Watcher data health check and alerts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.monitoring.data_health
+StandardOutput=journal
+StandardError=journal
+Nice=15
+NoNewPrivileges=true

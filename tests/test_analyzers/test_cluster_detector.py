@@ -80,7 +80,6 @@ def test_anomaly_outside_window_is_ignored():
 
 
 def test_rarity_indicator_shrinks_with_size():
-    d = ClusterDetector(cluster_window_seconds=30.0)
     l2 = _feed(ClusterDetector(30.0), ["a", "b"]).probability
     l3 = _feed(ClusterDetector(30.0), ["a", "b", "c"]).probability
     l4 = _feed(ClusterDetector(30.0), ["a", "b", "c", "d"]).probability

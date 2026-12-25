@@ -1,14 +1,18 @@
 [Unit]
 Description=Matrix Watcher daily observation and lag research reports
+OnFailure=matrix-watcher-failure@%n.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/amois/matrix-watcher
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.quality_atlas --days 30
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.lag_lab --days 120 --iterations 500
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.ripe_baseline
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.prospective_multiscale
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.pairwise_matrix --days 120 --iterations 400
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh ops/run_steps.py -m src.analyzers.offline.quality_atlas --days 30 \
+    -- -m src.analyzers.offline.lag_lab --days 120 --iterations 500 \
+    -- -m src.analyzers.offline.ripe_baseline \
+    -- -m src.analyzers.offline.prospective_multiscale \
+    -- -m src.analyzers.offline.pairwise_matrix --days 120 --iterations 400
 StandardOutput=journal
 StandardError=journal
 Nice=15
+NoNewPrivileges=true

@@ -5,9 +5,10 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/home/amois/matrix-watcher
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.monitoring.web_push dispatch
-ExecStart=/home/amois/matrix-watcher-python.sh -m src.analyzers.offline.space_weather_model score
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh -m src.monitoring.web_push dispatch
 StandardOutput=journal
 StandardError=journal
 Nice=15
