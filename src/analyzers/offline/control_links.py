@@ -13,6 +13,9 @@ their behaviour on later data counts as a fresh check.
 
 Aftershocks are matched event by event: merging events less than 30 minutes
 apart would join them to the main shock and hide the link.
+
+All data since the detector start are used, so rare events add up. With fewer
+than 20 events on either side the answer is "too_few_events", whatever p is.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ USGS_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 STATION = "OULU"
 DROP_PERCENT = 1.5
 DROP_GAP = 6 * 3600
-MIN_TARGETS = 20
+MIN_EVENTS = 20
 ITERATIONS = 1000
 SEED = 20261225
 _ROW = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d);\s*([0-9.]+)")
@@ -116,11 +119,10 @@ def check_link(source: list[float], target: list[float], low: int, high: int,
     observed = match_count(source, target, low, high)
     null = [match_count(source, shifted_days(target, rng, bounds), low, high) for _ in range(iterations)]
     p = (1 + sum(value >= observed for value in null)) / (iterations + 1)
-    found = p < 0.05
     return {**row, "observed": observed, "expected_by_chance": round(sum(null) / iterations, 2),
             "p_value": round(p, 4),
-            "result": "found" if found else "too_few_events" if min(len(source), len(target)) < MIN_TARGETS
-            else "missed"}
+            "result": "too_few_events" if min(len(source), len(target)) < MIN_EVENTS
+            else "found" if p < 0.05 else "missed"}
 
 
 def build_report(episodes: dict[str, list[float]], quakes: list[tuple[float, float]] | None,
@@ -146,6 +148,7 @@ def build_report(episodes: dict[str, list[float]], quakes: list[tuple[float, flo
             "status": "method_check_not_a_discovery", "links": links,
             "found": sum(link["result"] == "found" for link in links),
             "checked": sum(link["result"] in ("found", "missed") for link in links),
+            "not_enough_data": sum(link["result"] in ("too_few_events", "no_events") for link in links),
             "credits": "Cosmic rays: NMDB (www.nmdb.eu), Oulu neutron monitor, Sodankyla Geophysical "
                        "Observatory, University of Oulu. Earthquakes: USGS."}
 
@@ -153,14 +156,16 @@ def build_report(episodes: dict[str, list[float]], quakes: list[tuple[float, flo
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--logs", type=Path, default=Path("logs"))
-    parser.add_argument("--days", type=int, default=180)
+    parser.add_argument("--days", type=int,
+                        help="look at the last DAYS only; the default is everything since the detector start")
     parser.add_argument("--out", type=Path, default=Path("logs/research/control-links.json"))
     args = parser.parse_args()
     end = time.time() // 86400 * 86400
-    start = max(DETECTOR_EPOCH, end - args.days * 86400)
-    records = [r for r in load_anomalies_from_logs(str(args.logs / "anomalies"), args.days + 3)
+    days = args.days or int((end - DETECTOR_EPOCH) // 86400) + 1
+    start = max(DETECTOR_EPOCH, end - days * 86400)
+    records = [r for r in load_anomalies_from_logs(str(args.logs / "anomalies"), days + 3)
                if isinstance(r.get("timestamp"), (int, float)) and r["timestamp"] < end]
-    episodes = source_episodes(records, start, verified_quantum_times(args.logs, args.days))
+    episodes = source_episodes(records, start, verified_quantum_times(args.logs, days))
     fetched, errors = {}, []
     for name, fetch in (("quakes", fetch_quakes), ("cosmic", fetch_nmdb)):
         try:
@@ -173,7 +178,8 @@ def main() -> None:
     if sensitivity:
         report["planted_coincidences"] = sensitivity
     write_json(args.out, report, separators=(",", ":"))
-    print(json.dumps({"found": report["found"], "checked": report["checked"], "errors": errors}))
+    print(json.dumps({"found": report["found"], "checked": report["checked"],
+                      "not_enough_data": report["not_enough_data"], "errors": errors}))
 
 
 if __name__ == "__main__":
