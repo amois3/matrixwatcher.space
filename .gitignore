@@ -29,6 +29,7 @@ config.local.json
 # ── Runtime data & datasets (NEVER COMMIT) ───────────────
 logs/
 logs
+/store/
 *.log
 *.jsonl
 web/events/*.jsonl

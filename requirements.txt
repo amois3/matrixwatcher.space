@@ -22,3 +22,4 @@ numpy>=1.26
 pandas>=2.2
 scipy>=1.13
 pyarrow>=17.0
+duckdb>=1.1
