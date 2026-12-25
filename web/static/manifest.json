@@ -1,42 +1,23 @@
 {
-  "name": "Matrix Watcher — Open Data Anomaly Experiment",
+  "name": "Matrix Watcher",
   "short_name": "Matrix Watcher",
-  "description": "Open-source observatory for public measurements, source coverage, geomagnetic storm forecasts and cross-domain anomaly research.",
-  "start_url": "/",
+  "description": "Ask whether seven unrelated worlds are connected. Every dot of the answer is one real reading.",
   "id": "/",
-  "display": "standalone",
-  "background_color": "#040507",
-  "theme_color": "#040507",
-  "orientation": "any",
+  "start_url": "/",
   "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
   "lang": "en",
-  "categories": ["science", "utilities"],
+  "background_color": "#1420f0",
+  "theme_color": "#1420f0",
+  "categories": ["science", "education"],
   "icons": [
-    {
-      "src": "/static/brand/observatory-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/static/brand/observatory-maskable-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "/static/brand/observatory-icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/static/brand/observatory-icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    {"src": "/static/site/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/site/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/site/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
-  "screenshots": [],
-  "prefer_related_applications": false
+  "shortcuts": [
+    {"name": "What about today?", "url": "/#today"},
+    {"name": "Is a magnetic storm coming?", "url": "/#storm"}
+  ]
 }

@@ -8,7 +8,7 @@
 - Analysis methods and limitations: https://matrixwatcher.space/methodology/
 - Data sources, roles and timing caveats: https://matrixwatcher.space/data-sources/
 - Current research status and reports: https://matrixwatcher.space/research/
-- Live dashboard: https://matrixwatcher.space/
+- Interactive answers (needs JavaScript): https://matrixwatcher.space/
 
 ## Current system
 
@@ -16,7 +16,7 @@
 - Live clusters count distinct domains in a 30-second window. Cluster levels are descriptive counts, not p-values, proof of causation or calibrated probabilities.
 - Source-event time, publication time, collection time and detection time are kept distinct when available. Unknown upstream event times remain unknown.
 - Partial or delayed readings are coverage issues. Aggregate blockchain fallbacks do not provide per-block event times and are excluded from block-interval analysis.
-- The dashboard uses exploratory historical timing controls. Future-data studies are frozen and do not publish interim significance tests. No rule is automatically promoted into the public findings registry.
+- The site shows exploratory historical timing controls. Future-data studies are frozen and do not publish interim significance tests. No rule is automatically promoted into the public findings registry.
 - Earthquake data are observations, not a prediction of the time, location or magnitude of the next earthquake. Do not use this site for safety decisions.
 
 ## Research and evidence
@@ -28,7 +28,7 @@
 - Forecast audit: https://matrixwatcher.space/api/research/forecast-audit
 - Public findings registry: https://matrixwatcher.space/api/research/findings
 
-The API URLs above serve dashboard data; the canonical human-readable explanations are the HTML pages listed above. Historical gaps remain in the archive. A quiet dashboard does not prove that no short, delayed or unobserved event occurred.
+The API URLs above serve the raw reports; the canonical human-readable explanations are the HTML pages listed above. Historical gaps remain in the archive. A quiet day does not prove that no short, delayed or unobserved event occurred.
 
 ## Project sources
 

@@ -273,9 +273,9 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
             ))
     reports = (
         ("coincidence", Path("logs/research/prospective-multiscale.json"),
-         "exploratory_endpoint_screen_not_validated", "/#prospectiveMultiscale"),
+         "exploratory_endpoint_screen_not_validated", "/research/"),
         ("lag", Path("logs/research/prospective-final.json"),
-         "prospective_screen_completed_not_replication", "/#lagLab"),
+         "prospective_screen_completed_not_replication", "/research/"),
     )
     for name, path, complete_status, url in reports:
         try:
@@ -296,7 +296,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
              "The endpoint lacked enough eligible data for this timing test."),
             url, when,
         ))
-    # Use the same public gate as the Validated Signals panel. A signal is not
+    # Use the same public gate as /api/predictions. A signal is not
     # claimed to have independent replication merely because it passed that gate.
     from web.api import get_active_predictions, get_cached_levels
     for signal in get_active_predictions(use_cache=False):
@@ -320,7 +320,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
             "observation:" + str(level.get("id") or when), "observations",
             "Unusual observations coincided",
             f"{domains} domains within 30 seconds. This is an observation, not a discovery.",
-            "/#f4", when,
+            "/#today", when,
         ))
     return events
 

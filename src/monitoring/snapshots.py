@@ -22,6 +22,7 @@ import requests
 from ..storage.atomic import read_json, write_json, write_text
 
 SNAPSHOTS = {
+    "site": "/api/site",
     "observatory": "/api/observatory",
     "coverage": "/api/coverage",
     "forecast": "/api/forecast/space-weather",

@@ -80,9 +80,7 @@ def test_every_sitemap_url_is_a_canonical_page_with_unique_metadata():
         page = parse_page(path)
         assert page.title.strip()
         assert page.description and page.description.strip()
-        # The home page includes one fallback heading inside <noscript> plus its
-        # normal visible heading; dedicated pages each have one visible h1.
-        assert page.h1_count == (2 if path == STATIC / "index.html" else 1)
+        assert page.h1_count == 1
         assert page.canonical == url
         assert page.title not in titles
         assert page.description not in descriptions
@@ -90,6 +88,32 @@ def test_every_sitemap_url_is_a_canonical_page_with_unique_metadata():
         descriptions.add(page.description)
         for block in page.json_ld:
             json.loads(block)
+
+
+def test_every_local_file_named_by_the_site_exists():
+    """No page, style, script or worker may point at an asset that is gone."""
+    from web.api import _FILES
+    named = set()
+    for path in [*STATIC.rglob("*.html"), *STATIC.rglob("*.js"), *STATIC.rglob("*.json")]:
+        named |= set(re.findall(r"/static/[\w./-]+\.\w+", path.read_text(encoding="utf-8")))
+    assert named
+    for name in named:
+        assert name in _FILES or (STATIC / name.removeprefix("/static/")).is_file(), name
+    worker = (STATIC / "sw.js").read_text(encoding="utf-8")
+    listed = re.search(r"\['/', \.\.\.\[(.*?)\]", worker, re.S).group(1)
+    modules = {path.name for path in (STATIC / "site").glob("*.js")}
+    offline = set(re.findall(r"'([\w.-]+)'", listed))
+    assert modules <= offline and all((STATIC / "site" / name).is_file() for name in offline)
+
+
+def test_pages_follow_the_content_security_policy():
+    """The policy forbids inline scripts and styles, so none may appear."""
+    from web.api import _CSP
+    assert "unsafe-inline" not in _CSP
+    for path in PAGES.values():
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"<style|\sstyle=|\son\w+=", text), path
+        assert set(re.findall(r"<script(?! type=\"module\" src=)(.*?)>", text)) <= {' type="application/ld+json"'}
 
 
 def test_robots_allows_search_crawlers_but_excludes_internal_apis():
