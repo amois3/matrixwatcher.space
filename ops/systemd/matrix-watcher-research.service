@@ -8,6 +8,7 @@ WorkingDirectory=%h/matrix-watcher
 EnvironmentFile=-%h/.config/matrix-watcher.env
 Environment=PYTHONUNBUFFERED=1
 ExecStart=%h/matrix-watcher-python.sh ops/run_steps.py -m src.analyzers.offline.quality_atlas --days 30 \
+    -- -m src.analyzers.offline.day_coverage \
     -- -m src.analyzers.offline.lag_lab --days 120 --iterations 500 \
     -- -m src.analyzers.offline.ripe_baseline \
     -- -m src.analyzers.offline.prospective_multiscale \

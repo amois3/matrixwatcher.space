@@ -29,10 +29,10 @@ from starlette.middleware.gzip import GZipMiddleware
 from src.analyzers.offline.evidence import is_wikipedia_zero_dropout
 from src.analyzers.online.cluster_detector import source_domain
 from src.analyzers.online.digest_generator import build_digest, date_str_utc
-from src.monitoring import web_push
+from src.monitoring import site_data, web_push
 from src.monitoring.coverage import _latest_reading, get_coverage, merge_collector_health
 from src.storage import daylog
-from web.report_routes import router as report_router
+from web.report_routes import kp_benchmark, router as report_router
 from web.formatting import (
     activity_enrich, domain_level, domain_live_metric, format_level_event,
     human_anomaly_summary, verified_quantum_anomaly,
@@ -110,12 +110,11 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 _CSP = "; ".join((
     "default-src 'self'",
-    # The page keeps its script and styles inline. The remote hosts are the
-    # optional analytics, loaded only after the visitor agrees.
-    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://*.google-analytics.com https://www.googletagmanager.com",
+    # The remote hosts are the optional analytics, loaded only after the visitor
+    # agrees, and Cloudflare's own visit counter.
+    "script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com",
+    "style-src 'self'", "font-src 'self'",
+    "img-src 'self' data: https://*.google-analytics.com https://www.googletagmanager.com",
     "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://cloudflareinsights.com",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ))
@@ -144,8 +143,11 @@ async def site_policy(request: Request, call_next):
     if url.path.startswith("/api/"):
         response.headers["X-Robots-Tag"] = "noindex, nofollow"
         response.headers.setdefault("Cache-Control", "no-store")
-    elif url.path.startswith("/static/") and response.status_code == 200:
-        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    elif url.path.startswith("/static/") and response.status_code in (200, 304):
+        # Scripts and styles are checked on every visit (a short 304), so their
+        # versions always match. Fonts and pictures may stay for a day.
+        checked = url.path.endswith((".js", ".css"))
+        response.headers.setdefault("Cache-Control", "no-cache" if checked else "public, max-age=86400")
     return response
 
 
@@ -510,7 +512,7 @@ async def research_forecast_audit():
     return await shared.get("forecast-audit", 60, _build_forecast_audit)
 
 
-# ---------------------------------------------------------------- dashboard
+# ---------------------------------------------------------------- observatory
 
 TIMELINE_PER_DOMAIN = 40
 
@@ -627,8 +629,26 @@ async def _observatory() -> dict:
 
 @app.get("/api/observatory")
 async def observatory():
-    """Unified, plain-language observatory snapshot for the main dashboard."""
+    """Unified, plain-language summary of all streams and studies."""
     return await shared.get("observatory", 15, _observatory)
+
+
+_readings = site_data.EventStore(verified_quantum_anomaly)
+
+
+async def _site() -> dict:
+    reports = {
+        "coverage": await coverage(), "forecast": await forecast_space_weather(),
+        "evidence": evidence(), "matrix": research_matrix(), "study": research_prospective_multiscale(),
+        "benchmark": kp_benchmark(), "findings": web_push.public_findings(),
+    }
+    return await asyncio.to_thread(site_data.build, Path("logs"), _readings, reports, time.time())
+
+
+@app.get("/api/site")
+async def site():
+    """Readings, coverage and finished numbers behind the public page."""
+    return await shared.get("site", 30, _site)
 
 
 # ---------------------------------------------------------------- context
