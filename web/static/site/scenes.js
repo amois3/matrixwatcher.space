@@ -1,5 +1,5 @@
 // Six pictures of the same cat. Each function takes its canvas and returns a scene.
-import {site, clock, WORLDS} from './data.js';
+import {site, clock, saying, capital, WORLDS} from './data.js';
 import {INK, GREEN, EYES, clamp, mix, scene, sprite, bandY, walk, sit, eyes, bristle} from './cat.js';
 
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,10 +28,11 @@ const name = (g, text, x, y, align, px) => { g.font = `600 ${px}px Golos, sans-s
 /* ---------- she walks through the days; three worlds together make her walk twice ---------- */
 export function walking(canvas, tell) {
   const cat = sprite(), kick = Array(7).fill(0), look = watcher(canvas);
+  const cause = Array(7).fill(null); // the reading that has knocked each slice
   let at = 0, next = 0, ghosts = [], twice = null, last = null, hush = 0, rest = 0, sits = false;
   const end = () => (site.at - site.start) / 60, day = () => Math.floor(at / 1440);
   const jump = minute => { at = clamp(minute, 0, end()); next = site.readings.findIndex(e => e[0] > at); if (next < 0) next = site.readings.length; twice = null; sits = false; hush = 0; };
-  const knock = (world, force) => { kick[world] = force * (world % 2 ? -1 : 1); };
+  const knock = (world, force) => { kick[world] = force * (world % 2 && world > 1 ? -1 : 1); };
   function advance(dt) {
     if (twice) {
       twice.wait -= dt; if (twice.wait > 0) return;
@@ -41,23 +42,23 @@ export function walking(canvas, tell) {
     }
     at += dt * 40;
     while (next < site.readings.length && site.readings[next][0] <= at) {
-      const e = site.readings[next++]; knock(e[1], Math.min(1.3, Math.abs(kick[e[1]]) + .8));
+      const e = site.readings[next++]; cause[e[1]] = e; knock(e[1], Math.min(1.3, Math.abs(kick[e[1]]) + .8));
       const moment = site.moments.find(m => m.at === e[0]);
-      if (moment && moment !== last) { moment.worlds.forEach(w => knock(w, 1.5)); twice = {moment, wait: .55}; ghosts.push({at, alpha: .8}); at = Math.max(moment.at - 100, Math.floor(moment.at / 1440) * 1440); return; }
+      if (moment && moment !== last) { moment.events.forEach(e => { cause[e[1]] = e; }); moment.worlds.forEach(w => knock(w, 1.5)); twice = {moment, wait: .55}; ghosts.push({at, alpha: .8}); at = Math.max(moment.at - 100, Math.floor(moment.at / 1440) * 1440); return; }
     }
     if (at >= end()) { at = end(); sits = true; rest = 0; }
   }
   const jumpKeep = minute => { at = minute; next = site.readings.findIndex(e => e[0] > at); if (next < 0) next = site.readings.length; };
   const self = scene(canvas, (g, w, h, dt, time) => {
-    const tiny = small(w), floor = Math.round(h * (tiny ? .665 : .835)), s = tiny ? Math.min(w / 350, h * .0017) : Math.min(h * .00245, w / 640), wide = 340 * s;
+    const tiny = small(w), floor = Math.round(h * (tiny ? .665 : .85)), room = (floor - self.under - 10) / 182, s = Math.max(.5, Math.min(room, tiny ? w / 350 : Math.min(h * .00245, w / 640))), wide = 340 * s;
     if (!site.at) { cat.pose(s, self.dpr, q => walk(q, .1)); g.fillStyle = INK; g.fillRect(0, floor, w, 3); cat.slices(g, w * .3, floor); return; }
-    if (dt) { if (sits) { rest += dt; while (next < site.readings.length) { const e = site.readings[next++]; knock(e[1], 1); } } else advance(dt); }
+    if (dt) { if (sits) { rest += dt; while (next < site.readings.length) { const e = site.readings[next++]; cause[e[1]] = e; knock(e[1], 1); } } else advance(dt); }
     hush = Math.max(0, hush - dt);
     for (let i = 0; i < 7; i++) kick[i] *= Math.exp(-dt * (twice ? .5 : 1.5));
     const xAt = minute => mix(-wide * .5, w - wide * .5, minute % 1440 / 1440), x = xAt(at), stride = m => xAt(m) / s / 81, shift = kick.map(k => k * s * 44);
     // the day lies on the floor: every reading waits at its hour, in the lane of its world
     g.fillStyle = INK; g.fillRect(0, floor, w, 3);
-    const lane = tiny ? 6 : Math.min(13, (h - floor) * .075), from = day() * 1440;
+    const lane = tiny ? (h < 700 ? 4 : 6) : Math.min(13, (h - floor) * .075), from = day() * 1440;
     for (const e of site.readings) { if (e[0] < from) continue; if (e[0] >= from + 1440) break; g.globalAlpha = e[0] <= at ? 1 : .28; g.fillRect((e[0] - from) / 1440 * w - 2, floor + 9 + lane * e[1], tiny ? 3 : 5, lane - 2); }
     g.globalAlpha = 1;
     if (sits) {
@@ -73,19 +74,23 @@ export function walking(canvas, tell) {
       cat.slices(g, x, floor, shift);
     }
     g.fillStyle = INK;
-    if (!tiny) for (let i = 0; i < 6; i++) if (bandY(floor, s, i) > 260 && Math.abs(kick[i]) > .2) { // the name of a slice that has just been knocked
-      const right = x + wide * 1.05 < w - 130; g.globalAlpha = Math.min(1, Math.abs(kick[i]) * 1.6);
-      name(g, WORLDS[i], right ? Math.max(8, x + wide * 1.03 + Math.max(0, shift[i])) : Math.max(100, x - 10 + Math.min(0, shift[i])), bandY(floor, s, i) + 5, right ? 'left' : 'right', 18);
+    if (!tiny) for (let i = 0; i < 6; i++) if (cause[i] && Math.abs(kick[i]) > .2) { // what has just knocked this slice
+      const y = bandY(floor, s, i), why = capital(saying(cause[i])); if (y < self.under - 40) continue;
+      g.font = '500 16px Golos, sans-serif'; const long = Math.max(g.measureText(why).width, 90), right = x + wide * 1.05 + long < w - 12;
+      const edge = right ? Math.max(12, Math.min(w - long - 12, x + wide * 1.03 + Math.max(0, shift[i]))) : Math.max(long + 12, x - 10 + Math.min(0, shift[i]));
+      g.globalAlpha = Math.min(1, Math.abs(kick[i]) * 1.6); if (s < 1.25) { name(g, why, edge, y + 5, right ? 'left' : 'right', 16); continue; } // no room for two lines
+      name(g, WORLDS[i], edge, y - 3, right ? 'left' : 'right', 19); g.font = '500 16px Golos, sans-serif'; g.fillText(why, edge, y + 16);
     }
     g.globalAlpha = 1;
-    tell({at, sits, moment: twice?.moment || (hush ? last : null), kick});
+    const top = kick.reduce((best, k, i) => Math.abs(k) > Math.abs(kick[best]) ? i : best, 0);
+    tell({at, sits, moment: twice?.moment || (hush ? last : null), kick, slipped: Math.abs(kick[top]) > .12 ? cause[top] : null});
   });
-  return Object.assign(self, {jump,
+  return Object.assign(self, {jump, under: 0, // the text above her ends here
     toGlitch() { // the latest first, then one earlier each time
       const list = site.moments; if (!list.length) return self.now();
       const i = last || twice ? list.indexOf(twice?.moment || last) - 1 : list.length - 1, m = list[(i + list.length) % list.length];
       last = null; ghosts = []; jump(Math.max(m.at - 70, Math.floor(m.at / 1440) * 1440));
-      if (calm) { at = m.at; last = m; hush = 1e9; m.worlds.forEach(w => knock(w, 1.2)); self.draw(0); }
+      if (calm) { at = m.at; last = m; hush = 1e9; m.events.forEach(e => { cause[e[1]] = e; }); m.worlds.forEach(w => knock(w, 1.2)); self.draw(0); }
     },
     now() { ghosts = []; jump(end()); sits = true; last = null; self.draw(0); },
     seek(share) { ghosts = []; const d = sits ? Math.floor(end() / 1440) : day(); jump(d * 1440 + clamp(share, 0, .999) * 1440); last = null; self.draw(0); },
