@@ -18,7 +18,7 @@ Commit `59347df` changed `shifted_days`: target days are now rotated within the 
 | Earthquakes: only events of type `earthquake` are used. | Explosions and ice quakes no longer count. |
 | Volcanoes: a feed that cannot be read is a failed reading, not zero volcanoes. | Gaps are visible as gaps. |
 | Weather: the configured place is never replaced by the server's own location. | A failed lookup is a gap. |
-| Prices: a second Binance host with the same market data is used when the first one refuses. | Fewer gaps. |
+| Prices: a second Binance host with the same market data is used when the first one refuses. | Fewer gaps. On 25 December from 14:20 to 17:18 UTC the slower second host stayed in use and about a quarter of the price readings is missing. Since the correction the first host is tried again after five minutes. |
 | Detector memory (rolling windows and the state of running events) survives a restart. | No blind period after a restart, and an event that is still going on is not reported twice. |
 | The scheduler waits for a free slot instead of skipping a poll. | Fewer missing polls. |
 | The storm forecast record is no longer cut to the newest 2,000 entries, and each entry names its model version. | Does not belong to a frozen study. Older entries that were already cut are lost. |
