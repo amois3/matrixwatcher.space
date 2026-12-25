@@ -1,0 +1,16 @@
+[Unit]
+Description=Matrix Watcher known-link checks and one-year study
+After=network-online.target
+Wants=network-online.target
+OnFailure=matrix-watcher-failure@%n.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/matrix-watcher
+EnvironmentFile=-%h/.config/matrix-watcher.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/matrix-watcher-python.sh ops/run_steps.py -m src.analyzers.offline.coincidence_year -- -m src.analyzers.offline.control_links
+StandardOutput=journal
+StandardError=journal
+Nice=15
+NoNewPrivileges=true

@@ -1,0 +1,98 @@
+{
+  "basis": "anomalies of the public dataset, 2026-08-11 to 2026-12-08",
+  "trials": 300,
+  "events": 3851,
+  "studies": [
+    {
+      "days": 120,
+      "window_seconds": 900,
+      "expected_by_chance": 39.9,
+      "results": [
+        {
+          "ratio": 1.0,
+          "planted": 0,
+          "detected_share": 0.05
+        },
+        {
+          "ratio": 1.25,
+          "planted": 10,
+          "detected_share": 0.3
+        },
+        {
+          "ratio": 1.5,
+          "planted": 20,
+          "detected_share": 0.81
+        },
+        {
+          "ratio": 2.0,
+          "planted": 40,
+          "detected_share": 1.0
+        }
+      ]
+    },
+    {
+      "days": 365,
+      "window_seconds": 900,
+      "expected_by_chance": 122.7,
+      "results": [
+        {
+          "ratio": 1.0,
+          "planted": 0,
+          "detected_share": 0.02
+        },
+        {
+          "ratio": 1.1,
+          "planted": 12,
+          "detected_share": 0.2
+        },
+        {
+          "ratio": 1.2,
+          "planted": 25,
+          "detected_share": 0.48
+        },
+        {
+          "ratio": 1.25,
+          "planted": 31,
+          "detected_share": 0.67
+        },
+        {
+          "ratio": 1.3,
+          "planted": 37,
+          "detected_share": 0.79
+        },
+        {
+          "ratio": 1.5,
+          "planted": 61,
+          "detected_share": 1.0
+        }
+      ]
+    },
+    {
+      "days": 365,
+      "window_seconds": 300,
+      "expected_by_chance": 18.6,
+      "results": [
+        {
+          "ratio": 1.0,
+          "planted": 0,
+          "detected_share": 0.06
+        },
+        {
+          "ratio": 1.25,
+          "planted": 5,
+          "detected_share": 0.27
+        },
+        {
+          "ratio": 1.5,
+          "planted": 9,
+          "detected_share": 0.54
+        },
+        {
+          "ratio": 2.0,
+          "planted": 19,
+          "detected_share": 0.99
+        }
+      ]
+    }
+  ]
+}

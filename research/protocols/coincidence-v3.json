@@ -1,0 +1,27 @@
+{
+  "version": "coincidence-year-v3",
+  "status": "draft",
+  "question": "Do unusual events in three or more separate domains fall within 15 minutes of each other more often than chance allows?",
+  "registration_url": null,
+  "rules": {
+    "days": 365,
+    "main_window_seconds": 900,
+    "other_windows_seconds": [300, 30],
+    "alpha": 0.05,
+    "iterations": 5000,
+    "seed": 20270201,
+    "min_daily_poll_coverage": 0.5,
+    "min_usable_days": 274,
+    "min_days_to_rotate": 4,
+    "max_earthquake_delay_seconds": 900,
+    "domains": {
+      "markets": ["crypto"],
+      "blockchain": ["blockchain"],
+      "geophysics": ["earthquake"],
+      "atmosphere": ["weather"],
+      "heliophysics": ["solar_activity", "solar_wind", "space_weather"],
+      "human_activity": ["news", "wikipedia_edits"],
+      "quantum": ["quantum_rng"]
+    }
+  }
+}

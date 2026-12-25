@@ -32,6 +32,7 @@ from src.analyzers.online.digest_generator import build_digest, date_str_utc
 from src.monitoring import web_push
 from src.monitoring.coverage import _latest_reading, get_coverage, merge_collector_health
 from src.storage import daylog
+from web.report_routes import router as report_router
 from web.formatting import (
     activity_enrich, domain_level, domain_live_metric, format_level_event,
     human_anomaly_summary, verified_quantum_anomaly,
@@ -44,6 +45,7 @@ logger = logging.getLogger(__name__)
 # the repository.
 app = FastAPI(title="Matrix Watcher API", version="1.1.0",
               docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(report_router)
 
 STATIC = Path("web/static")
 ANOMALIES = Path("logs/anomalies")
