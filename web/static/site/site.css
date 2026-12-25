@@ -38,7 +38,7 @@ nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
 #cut.is-cut{color:transparent}
 #cut span::before{content:attr(data-text)}
 #cut span{position:absolute;inset:0;color:var(--ink)}
-.hero .lead{left:var(--gap);top:calc(clamp(74px,8vw,112px) + clamp(46px,9.4vw,164px)*1.12);max-width:40ch;pointer-events:none}
+.hero .lead{left:var(--gap);top:calc(clamp(74px,8vw,112px) + clamp(46px,9.4vw,164px)*1.12);max-width:50ch;pointer-events:none}
 #now{right:var(--gap);top:clamp(84px,8.6vw,124px);width:min(330px,40vw);text-align:right;font-weight:500;text-wrap:balance;pointer-events:none}
 #now b{display:block;font-size:clamp(25px,2.5vw,42px);font-variant-numeric:tabular-nums;margin-bottom:6px}
 .hero .acts{right:var(--gap);bottom:clamp(16px,2.4vw,34px)}

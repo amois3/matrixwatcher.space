@@ -13,12 +13,12 @@ const cuts = Array.from({length: 7}, (_, i) => { const s = document.createElemen
 $('cut').append(...cuts); $('cut').classList.add('is-cut');
 
 let told = '';
-const hero = walking($('walk'), ({at, sits, moment, kick}) => {
+const hero = walking($('walk'), ({at, sits, moment, kick, slipped}) => {
   const em = parseFloat(getComputedStyle($('cut')).fontSize);
   cuts.forEach((s, i) => { s.style.transform = Math.abs(kick[i]) > .01 ? `translateX(${(kick[i] * em * .13).toFixed(1)}px)` : ''; });
-  const [big, more] = moment ? ['She walked past twice', `${dayDate(Math.floor(moment.at / 1440))}, ${clock(moment.at % 1440)} UTC. ${capital(list(moment.worlds.map(the)))} slipped together. Glitch or chance?`]
+  const [big, more] = moment ? ['She walked past twice', `${dayDate(Math.floor(moment.at / 1440))}, ${clock(moment.at % 1440)} UTC. ${capital(list(moment.worlds.map(the)))} slipped within 15 minutes. Glitch or chance?`]
     : sits ? isLate() ? [`${clock(at % 1440)} UTC`, `Last update on ${dayDate(today())}. New readings are late.`] : ['She is watching', `${clock(nowMinutes())} UTC, right now. ${site.byDay[today()].length ? `${many(site.byDay[today()].length, 'unusual signal')} since midnight.` : 'Nothing unusual since midnight.'}`]
-    : [clock(at % 1440), `${dayDate(Math.floor(at / 1440))}, UTC`];
+    : [clock(at % 1440), `${dayDate(Math.floor(at / 1440))}, UTC. ${slipped ? `${capital(the(slipped[1]))} slipped: ${saying(slipped)}.` : 'All seven worlds are calm.'}`];
   if (told === big + more) return; told = big + more; $('now').children[0].textContent = big; $('now').children[1].textContent = more;
 });
 $('glitch').onclick = () => hero.toGlitch(); $('live').onclick = () => hero.now();
@@ -152,7 +152,7 @@ const seen = new IntersectionObserver(entries => { for (const e of entries) { co
 canvases.forEach(c => seen.observe(c));
 let testSeen = false; new IntersectionObserver(([e]) => { testSeen = e.isIntersecting; }).observe($('cats'));
 const draw = dt => { for (const s of scenes) if (s.seen) s.draw(dt); if (testSeen) for (const c of cats) c.draw(dt); };
-const refit = () => { scenes.forEach(s => s.fit()); cats.forEach(c => c.fit()); };
+const refit = () => { hero.under = document.querySelector('.hero .lead').getBoundingClientRect().bottom - $('top').getBoundingClientRect().top; scenes.forEach(s => s.fit()); cats.forEach(c => c.fit()); };
 let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(refit, 120); });
 // Parts above a linked place still grow while loading: go there again unless the visitor has moved.
 let moved = false; for (const kind of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(kind, () => { moved = true; }, {once: true, passive: true});
