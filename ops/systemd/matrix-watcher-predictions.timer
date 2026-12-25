@@ -1,0 +1,9 @@
+[Unit]
+Description=Timer: Matrix Watcher open predictions and strange moments
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

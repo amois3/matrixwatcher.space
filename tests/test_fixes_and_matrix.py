@@ -1,8 +1,9 @@
 """Regression tests for sensor reliability, detector window, lag shift, and pairwise matrix."""
 
 import asyncio
+import re
 from datetime import datetime, timezone
-
+from pathlib import Path
 
 from src.analyzers.offline.evidence import domain_events, is_wikipedia_zero_dropout
 from src.analyzers.offline.lag_lab import shifted_days
@@ -134,3 +135,9 @@ def test_pairwise_matrix_and_observatory_api():
     assert len(data["domains"]) == 7
     assert "verdict" in data
     assert "timeline_24h" in data
+
+
+def test_planned_number_of_shifts_lets_a_real_link_pass_the_correction():
+    unit = (Path(__file__).resolve().parents[1] / "ops/systemd/matrix-watcher-research.service").read_text()
+    shifts = int(re.search(r"pairwise_matrix .*--iterations (\d+)", unit).group(1))
+    assert 42 / (shifts + 1) < 0.05
