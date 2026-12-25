@@ -61,9 +61,10 @@ export function walking(canvas, tell) {
     const lane = tiny ? (h < 700 ? 4 : 6) : Math.min(13, (h - floor) * .075), from = day() * 1440;
     for (const e of site.readings) { if (e[0] < from) continue; if (e[0] >= from + 1440) break; g.globalAlpha = e[0] <= at ? 1 : .28; g.fillRect((e[0] - from) / 1440 * w - 2, floor + 9 + lane * e[1], tiny ? 3 : 5, lane - 2); }
     g.globalAlpha = 1;
+    let place = x;
     if (sits) {
-      const seat = clamp(x, -70 * s, w - 300 * s);
-      const big = s * (tiny ? 1 : 1.12), looks = look(EYES.sit.map(e => spot(e, seat, floor, big, shift[1])), dt);
+      const big = s * (tiny ? 1 : 1.12), edge = clamp(w * .036, 18, 60); // her tail ends where the text does
+      const seat = place = clamp(x, -70 * s, w - edge - 296 * big), looks = look(EYES.sit.map(e => spot(e, seat, floor, big, shift[1])), dt);
       cat.pose(big, self.dpr, q => sit(q, time, looks, blink(time)));
       cat.slices(g, seat, floor, shift);
     } else {
@@ -76,8 +77,8 @@ export function walking(canvas, tell) {
     g.fillStyle = INK;
     if (!tiny) for (let i = 0; i < 6; i++) if (cause[i] && Math.abs(kick[i]) > .2) { // what has just knocked this slice
       const y = bandY(floor, s, i), why = capital(saying(cause[i])); if (y < self.under - 40) continue;
-      g.font = '500 16px Golos, sans-serif'; const long = Math.max(g.measureText(why).width, 90), right = x + wide * 1.05 + long < w - 12;
-      const edge = right ? Math.max(12, Math.min(w - long - 12, x + wide * 1.03 + Math.max(0, shift[i]))) : Math.max(long + 12, x - 10 + Math.min(0, shift[i]));
+      g.font = '500 16px Golos, sans-serif'; const long = Math.max(g.measureText(why).width, 90), right = place + wide * 1.05 + long < w - 12, left = place + (sits ? 100 * s : 0);
+      const edge = right ? Math.max(12, Math.min(w - long - 12, place + wide * 1.03 + Math.max(0, shift[i]))) : Math.max(long + 12, left - 10 + Math.min(0, shift[i]));
       g.globalAlpha = Math.min(1, Math.abs(kick[i]) * 1.6); if (s < 1.25) { name(g, why, edge, y + 5, right ? 'left' : 'right', 16); continue; } // no room for two lines
       name(g, WORLDS[i], edge, y - 3, right ? 'left' : 'right', 19); g.font = '500 16px Golos, sans-serif'; g.fillText(why, edge, y + 16);
     }
