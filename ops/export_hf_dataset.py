@@ -385,7 +385,7 @@ Open, continuously collected scientific time-series dataset from **[Matrix Watch
 | **Atmosphere** | `weather_nyc_temp_c`, `weather_nyc_pressure_hpa`, `weather_grid_mean_temp_c`, `weather_grid_mean_pressure_hpa`, `weather_grid_temp_spread_c` | Open-Meteo (NYC + 6-city global grid) |
 | **Quantum Hardware** | `quantum_randomness_score`, `quantum_mean_dev`, `quantum_bit_balance`, `quantum_autocorr`, `quantum_source` | Verified optical/vacuum QRNG only (`anu_quantum`, `lfdr_idq_quantum`) |
 | **Markets** | `btc_price_usd`, `eth_price_usd`, `btc_ret_5m_pct`, `eth_ret_5m_pct`, `btc_realized_vol_5m` | Binance public spot |
-| **Blockchain** | `eth_block_interval_sec`, `btc_block_interval_sec`, `eth_gas_used_pct` | Blockscout / Blockchain.info |
+| **Blockchain** | `eth_block_interval_sec`, `btc_block_interval_sec`, `eth_gas_used_pct` | Ethereum: public nodes (PublicNode, dRPC, Cloudflare), Blockscout. Bitcoin: Blockchain.com, mempool.space, Blockstream |
 | **Human Activity** | `wiki_human_edits_per_sec` (non-bot, dropouts removed), `news_new_items_count` | Wikimedia EventStreams & 4 global RSS feeds |
 
 ## Honest Caveats & Data Hygiene
