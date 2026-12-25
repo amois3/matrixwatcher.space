@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_PAIRS = ["BTCUSDT", "ETHUSDT"]
 BINANCE_HOSTS = ("https://api.binance.com", "https://data-api.binance.vision")
+MIRROR_SECONDS = 300  # the mirror is slower, so the main host is tried again after this
+REQUEST_TIMEOUT = 5
 
 
 class CryptoSensor(BaseSensor):
@@ -62,6 +64,7 @@ class CryptoSensor(BaseSensor):
         self._last_prices: dict[str, float] = {}
         
         self._host = BINANCE_HOSTS[0]
+        self._mirror_until: float = 0
         
         # Rate limiting
         self._backoff_until: float = 0
@@ -85,8 +88,9 @@ class CryptoSensor(BaseSensor):
         any_significant_change = False
         
         async with aiohttp.ClientSession() as session:
-            for symbol in self.pairs:
-                pair_data = await self._collect_pair(session, symbol)
+            for pair_data in await asyncio.gather(
+                *(self._collect_pair(session, symbol) for symbol in self.pairs)
+            ):
                 if pair_data:
                     pairs_data.append(pair_data)
                     if pair_data.get("significant_change"):
@@ -127,19 +131,24 @@ class CryptoSensor(BaseSensor):
         """Ask the working Binance host first, then the other one.
 
         Both serve the same spot market. ``data-api`` is Binance's own mirror
-        for public market data.
+        for public market data. It is slower than the polling interval allows,
+        so it only stands in for a few minutes at a time.
         """
+        if self._host != BINANCE_HOSTS[0] and time.time() >= self._mirror_until:
+            self._host = BINANCE_HOSTS[0]
         for host in sorted(BINANCE_HOSTS, key=lambda item: item != self._host):
             try:
                 async with session.get(
                     f"{host}/api/v3/{path}", params={"symbol": symbol},
-                    timeout=aiohttp.ClientTimeout(total=10),
+                    timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
                 ) as response:
                     if response.status in (418, 429):
                         self._handle_rate_limit()
                         return None
                     if response.status == 200:
-                        self._host = host
+                        if host != self._host:
+                            self._host = host
+                            self._mirror_until = time.time() + MIRROR_SECONDS
                         return await response.json()
                     problem = f"HTTP {response.status}"
             except (aiohttp.ClientError, asyncio.TimeoutError) as error:

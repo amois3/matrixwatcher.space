@@ -87,6 +87,33 @@ def test_prices_come_from_the_second_host_when_the_first_refuses():
     assert len(asked) == 3  # the working host is asked first afterwards
 
 
+def test_prices_return_to_the_main_host_after_a_few_minutes(monkeypatch):
+    asked, main_is_down = [], [True]
+
+    def answer(url):
+        asked.append("mirror" if "data-api" in url else "main")
+        return (503, None) if main_is_down[0] and asked[-1] == "main" else (200, {"ok": 1})
+
+    clock = [1000.0]
+    monkeypatch.setattr("src.sensors.crypto_sensor.time.time", lambda: clock[0])
+    sensor, session = CryptoSensor(), FakeSession(answer)
+
+    def ask():
+        asked.clear()
+        assert asyncio.run(sensor._get_json(session, "ticker/24hr", "BTCUSDT")) == {"ok": 1}
+        return list(asked)
+
+    assert ask() == ["main", "mirror"]
+    clock[0] += 299
+    assert ask() == ["mirror"]
+    clock[0] += 1
+    assert ask() == ["main", "mirror"]  # still down: the mirror stands in again
+    main_is_down[0] = False
+    clock[0] += 300
+    assert ask() == ["main"]
+    assert ask() == ["main"]
+
+
 def test_headlines_after_a_gap_are_a_baseline_not_a_burst():
     def rss(*titles):
         return "<rss><channel>" + "".join(f"<item><title>{title}</title></item>" for title in titles) + "</channel></rss>"
