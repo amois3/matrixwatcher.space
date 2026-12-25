@@ -1,4 +1,4 @@
-"""Read-only coverage audit for the collector and public dashboard."""
+"""Read-only coverage audit for the collector and the public site."""
 
 from __future__ import annotations
 

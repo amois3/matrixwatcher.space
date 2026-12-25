@@ -1,72 +1,43 @@
-// Service Worker for Matrix Watcher PWA
+// Service worker: an offline copy of the page, and notifications.
 //
-// Caching strategy (deliberately conservative — dynamic data is never cached):
-//   - /api/*                -> not handled by the SW at all; always live from the network.
-//   - navigations / shell '/' -> network-first; the cached shell is used only as an
-//                                offline fallback, and only full 200 responses are cached.
-//   - other static assets    -> cache-first, with the network filling the cache on a miss.
-//
-// Bump CACHE_NAME and the /sw.js?v=... registration URL whenever the shell or assets
-// change: old caches are deleted on activate and the new URL bypasses CDN copies.
-const CACHE_NAME = 'matrix-watcher-v33';
-const SHELL = ['/', '/static/brand/observatory-favicon.svg', '/static/brand/observatory-icon-192.png', '/static/brand/observatory-icon-512.png', '/static/brand/observatory-badge-96.png'];
+// Everything is network-first, so a new version of the site shows at once. The
+// saved copy is used only without a connection. Readings (/snapshots/, /api/)
+// never pass through here: an old number must not look like a current one.
+const CACHE = 'matrix-watcher-cat-1';
+const PAGE = ['/', ...['site.css', 'unbounded.woff2', 'golos.woff2', 'main.js', 'pages.js', 'data.js', 'scenes.js', 'cat.js',
+  'push.js', 'analytics.js', 'summer.json', 'icon.svg', 'icon-192.png', 'badge-96.png'].map(name => `/static/site/${name}`)];
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).catch(() => {})
-  );
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PAGE)).catch(() => {}));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(names => Promise.all(names.map(n => (n !== CACHE_NAME ? caches.delete(n) : null))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', event => {
-  const req = event.request;
-  const url = new URL(req.url);
-
-  // Only manage same-origin GETs. Anything else goes straight to the network.
-  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  // Live data must NEVER be served from cache — leave it entirely to the network.
-  if (url.pathname.startsWith('/api/') || url.pathname.endsWith('/manifest.json')) return;
-
-  // App shell / navigations: network-first, so a fresh deploy shows immediately.
-  // Fall back to the cached shell only when the network is unavailable.
-  if (req.mode === 'navigate' || url.pathname === '/') {
-    const home = url.pathname === '/';
-    event.respondWith(
-      fetch(req, { cache: 'no-store' })
-        .then(res => {
-          if (home && res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(c => c.put('/', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('/'))
-    );
-    return;
-  }
-
-  // Other static assets: cache-first, fill the cache from the network on a miss.
-  event.respondWith(
-    caches.match(req).then(hit =>
-      hit ||
-      fetch(req).then(res => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(c => c.put(req, copy));
-        }
-        return res;
-      })
-    )
-  );
+  const request = event.request, url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const page = request.mode === 'navigate', part = PAGE.includes(url.pathname);
+  if (!page && !part) return;
+  event.respondWith((async () => {
+    try {
+      const answer = await fetch(request);
+      if (answer.status === 200 && part) {
+        const copy = answer.clone();
+        event.waitUntil(caches.open(CACHE).then(cache => cache.put(url.pathname, copy)).catch(() => {}));
+      }
+      return answer;
+    } catch (error) {
+      const saved = await caches.match(part ? url.pathname : '/');
+      if (saved) return saved;
+      throw error;
+    }
+  })());
 });
 
 self.addEventListener('push', event => {
@@ -77,7 +48,7 @@ self.addEventListener('push', event => {
   const path = typeof message.url === 'string' && message.url.startsWith('/') &&
     !message.url.startsWith('//') ? message.url : '/';
   event.waitUntil(self.registration.showNotification(title, {
-    body, icon: '/static/brand/observatory-icon-192.png', badge: '/static/brand/observatory-badge-96.png',
+    body, icon: '/static/site/icon-192.png', badge: '/static/site/badge-96.png',
     tag: String(message.tag || 'matrix-watcher-update'),
     data: { url: path }
   }));
