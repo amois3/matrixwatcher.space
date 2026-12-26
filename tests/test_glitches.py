@@ -86,3 +86,16 @@ def test_delivery_goes_only_to_those_who_chose_coincidences(feed, monkeypatch):
     web_push.dispatch_once(T0 + 700)
     web_push.dispatch_once(T0 + 820)
     assert [who for who, _ in sent] == ["1"] and sent[0][1]["title"].startswith("Déjà vu")
+
+
+def test_a_glitch_from_before_the_choice_is_not_sent(feed, monkeypatch):
+    from tests.test_web_push import subscription
+
+    feed(T0 - 100)
+    item = subscription()
+    for at, topics in ((T0 - 5000, ["research"]), (T0 + 300, ["research", "observations"])):
+        monkeypatch.setattr(web_push.time, "time", lambda at=at: at)
+        web_push.subscribe(item, topics)
+    monkeypatch.setattr(web_push, "_send", lambda *_: pytest.fail("told about the past"))
+    feed(T0 + 700, glitch(T0, EDITS, COIN, SUN))
+    assert web_push.dispatch_once(T0 + 700)["sent"] == 0
