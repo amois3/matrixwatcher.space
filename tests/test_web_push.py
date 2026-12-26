@@ -90,7 +90,6 @@ def test_collect_events_keeps_interim_study_quiet(tmp_path, monkeypatch):
     report_path.write_text(json.dumps({"status": "collecting_no_interim_test",
                                        "study_version": "test-v1", "generated_at": 1000}))
     monkeypatch.setattr(web.api, "get_active_predictions", lambda use_cache=False: [])
-    monkeypatch.setattr(web.api, "get_cached_levels", lambda hours: [])
     assert web_push.collect_events(2000) == []
     report_path.write_text(json.dumps({"status": "exploratory_endpoint_screen_not_validated",
                                        "study_version": "test-v1", "generated_at": 2000}))
@@ -139,7 +138,6 @@ def test_published_finding_requires_independent_evidence(tmp_path, monkeypatch):
     assert web_push.public_findings() == []
     registry.write_text(json.dumps({"schema_version": 1, "findings": [finding]}))
     monkeypatch.setattr(web.api, "get_active_predictions", lambda use_cache=False: [])
-    monkeypatch.setattr(web.api, "get_cached_levels", lambda hours: [])
     events = web_push.collect_events(2001)
     assert len(events) == 1
     assert events[0].key == "finding:example"

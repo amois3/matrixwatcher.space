@@ -34,3 +34,15 @@ def test_most_unusual_signal_of_the_day():
     events = m.signals([*rows, _row(T0 - 100, "crypto", z=6.0), _row(T0 - 50, "weather", z=99.0)])
     [top] = m.build_report(events, T0)["most_unusual_today"]
     assert top["source"] == "crypto" and round(top["most_unusual_in_days"]) == 12 and not top["whole_history"]
+
+
+def test_a_glitch_is_told_at_its_fullest_with_its_own_rarity():
+    events = m.signals([_row(T0, "crypto"), _row(T0 + 300, "earthquake", 5.0), _row(T0 + 500, "solar_wind"),
+                        _row(T0 + 600, "solar_wind", z=9.0), _row(T0 + 2000, "wikipedia_edits")])
+    [glitch] = m.build_report(events, T0 + 3000)["glitches"]
+    # The hour-long kind would count four domains; within 15 minutes there are three.
+    assert (glitch["domains"], glitch["usual_gap_days"]) == (3, 2.6)
+    assert [signal["at"] for signal in glitch["signals"]] == [T0, T0 + 300, T0 + 600]
+    [grown] = m.glitches(m.signals([_row(T0, "crypto"), _row(T0 + 300, "earthquake", 5.0),
+                                    _row(T0 + 500, "solar_wind"), _row(T0 + 800, "wikipedia_edits")]))
+    assert (grown["domains"], grown["usual_gap_days"]) == (4, 38.3)

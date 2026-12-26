@@ -31,6 +31,8 @@ KINDS = ((5, 900, None), (5, 3600, 28.8), (4, 900, 38.3), (4, 3600, 2.9), (3, 90
 SHOWN_DAYS = 30
 HISTORY_DAYS = 120
 MIN_HISTORY = 20
+GLITCH_SECONDS = 900
+GLITCH_DAYS = 2
 
 
 class Signal(NamedTuple):
@@ -104,6 +106,30 @@ def moments(events: list[Signal]) -> list[dict]:
     return sorted(chosen, key=lambda item: item["start"], reverse=True)
 
 
+def glitches(events: list[Signal]) -> list[dict]:
+    """Every period of three or more domains within 15 minutes, told at its fullest.
+
+    This is the rule of the page's own list. ``moments`` instead puts each period
+    under its rarest kind, which may be one with a window of an hour.
+    """
+    found = []
+    for start, end in find(events, 3, GLITCH_SECONDS):
+        inside = [event for event in events if start <= event.ts <= end]
+        fullest: list[Signal] = []
+        for first in range(len(inside)):
+            window = [event for event in inside[first:] if event.ts - inside[first].ts < GLITCH_SECONDS]
+            if len({event.domain for event in window}) > len({event.domain for event in fullest}):
+                fullest = window
+        strongest: dict[str, Signal] = {}
+        for event in fullest:
+            if event.domain not in strongest or event.strength > strongest[event.domain].strength:
+                strongest[event.domain] = event
+        gap = next((kind[2] for kind in KINDS if kind[1] == GLITCH_SECONDS and len(strongest) >= kind[0]), None)
+        found.append({"start": start, "end": end, "domains": len(strongest), "usual_gap_days": gap,
+                      "signals": [_public(event) for event in sorted(strongest.values())]})
+    return found
+
+
 def _public(event: Signal) -> dict:
     row = {"at": event.ts, "domain": event.domain, "source": event.source, "parameter": event.parameter,
            "value": event.value}
@@ -141,7 +167,8 @@ def build_report(events: list[Signal], now: float) -> dict:
             "kinds": [{"at_least_domains": n, "window_seconds": window, "usual_gap_days": gap}
                       for n, window, gap in KINDS],
             "today": max(today, key=lambda item: item["usual_gap_days"] or 1e9, default=None),
-            "most_unusual_today": most_unusual_today(events, now), "moments": shown[:60]}
+            "most_unusual_today": most_unusual_today(events, now), "moments": shown[:60],
+            "glitches": glitches([event for event in events if event.ts >= now - GLITCH_DAYS * daylog.DAY_SECONDS])}
 
 
 def load(logs: Path, now: float, days: float = HISTORY_DAYS) -> list[Signal]:

@@ -25,6 +25,8 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from pywebpush import WebPushException, webpush
 
+from . import glitches
+
 PUSH_DIR = Path(os.environ.get("MATRIX_WATCHER_PUSH_DIR", "logs/push"))
 TOPICS = frozenset({"research", "observations"})
 CONTACT = "https://matrixwatcher.space"
@@ -252,10 +254,11 @@ class PushEvent:
     body: str
     url: str
     happened_at: float
+    subject: str | None = None  # messages about one subject replace each other on the screen
 
     def payload(self) -> dict:
         return {"title": self.title, "body": self.body, "url": self.url,
-                "tag": "matrix-watcher-" + hashlib.sha256(self.key.encode()).hexdigest()[:20]}
+                "tag": "matrix-watcher-" + hashlib.sha256((self.subject or self.key).encode()).hexdigest()[:20]}
 
 
 def collect_events(now: float | None = None) -> list[PushEvent]:
@@ -298,7 +301,7 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
         ))
     # Use the same public gate as /api/predictions. A signal is not
     # claimed to have independent replication merely because it passed that gate.
-    from web.api import get_active_predictions, get_cached_levels
+    from web.api import get_active_predictions
     for signal in get_active_predictions(use_cache=False):
         when = float(signal.get("timestamp") or 0)
         if not 0 < when <= now:
@@ -309,19 +312,12 @@ def collect_events(now: float | None = None) -> list[PushEvent]:
             "Review its base rate, misses and independent replication before interpreting it.",
             "/research/", when,
         ))
-    for level in get_cached_levels(24):
-        when = float(level.get("timestamp") or 0)
-        if not 0 < when <= now:
-            continue
-        domains = int(level.get("domain_count") or level.get("level") or 0)
-        if domains < 3:
-            continue
-        events.append(PushEvent(
-            "observation:" + str(level.get("id") or when), "observations",
-            "Unusual observations coincided",
-            f"{domains} domains within 30 seconds. This is an observation, not a discovery.",
-            "/#moments", when,
-        ))
+    with _db() as db:
+        news = glitches.announce(db, now)
+    for glitch in news:
+        title, body = glitches.message(glitch)
+        events.append(PushEvent(glitch["key"], "observations", title, body, "/#moments",
+                                float(glitch["start"]), glitch["key"].rsplit(":", 1)[0]))
     return events
 
 

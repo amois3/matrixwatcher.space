@@ -52,7 +52,7 @@ self.addEventListener('push', event => {
     !message.url.startsWith('//') ? message.url : '/';
   event.waitUntil(self.registration.showNotification(title, {
     body, icon: `${SITE}icon-192.png`, badge: `${SITE}badge-96.png`,
-    tag: String(message.tag || 'matrix-watcher-update'),
+    tag: String(message.tag || 'matrix-watcher-update'), renotify: true,
     data: { url: path }
   }));
 });
