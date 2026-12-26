@@ -58,3 +58,32 @@ async def site_file(version: str, name: str):
         return RedirectResponse(ROOT + name, status_code=302, headers=NOT_KEPT)
     kind = _TYPES.get(Path(name).suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
     return Response(body, media_type=kind, headers=FOREVER)
+
+
+# Picture addresses of earlier designs. An app installed back then shows its
+# next notification with the icons it remembers, until it is opened again, and
+# old posts still point at the old share picture.
+MOVED = {
+    "icon-32.png": "icon-192.png", "icon-192.png": "icon-192.png", "icon-512.png": "icon-512.png",
+    "icon-maskable-192.png": "icon-maskable-512.png", "icon-maskable-512.png": "icon-maskable-512.png",
+    "apple-touch-icon.png": "icon-180.png", "favicon.svg": "icon.svg",
+    "notification-badge.png": "badge-96.png", "og-image.png": "share.png",
+    "brand/observatory-icon-32.png": "icon-192.png", "brand/observatory-icon-180.png": "icon-180.png",
+    "brand/observatory-icon-192.png": "icon-192.png", "brand/observatory-icon-512.png": "icon-512.png",
+    "brand/observatory-maskable-192.png": "icon-maskable-512.png",
+    "brand/observatory-maskable-512.png": "icon-maskable-512.png",
+    "brand/observatory-badge-96.png": "badge-96.png", "brand/observatory-favicon.svg": "icon.svg",
+    "brand/observatory-og-1200x630.png": "share.png",
+}
+
+
+def _moved(old: str, new: str) -> None:
+    async def redirect():
+        return RedirectResponse("/static/site/" + new, status_code=302,
+                                headers={"Cache-Control": "public, max-age=86400"})
+
+    router.add_api_route("/static/" + old, redirect, methods=["GET", "HEAD"], name="moved " + old)
+
+
+for _old, _new in MOVED.items():
+    _moved(_old, _new)

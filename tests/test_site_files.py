@@ -29,6 +29,20 @@ def test_shared_pictures_keep_their_fixed_address(client):
     assert client.get("/static/site/share.png").status_code == 200
 
 
+def test_pictures_of_earlier_designs_lead_to_the_current_ones(client):
+    for old, new in site_files.MOVED.items():
+        answer = client.get("/static/" + old)
+        assert answer.status_code == 200 and answer.content == site_files.FILES[new]
+        assert answer.headers["content-type"].startswith("image/")
+
+
+@pytest.mark.parametrize("route", ["/", "/about/", "/methodology/", "/data-sources/", "/research/"])
+def test_every_page_describes_its_share_picture(client, route):
+    text = client.get(route).text
+    for part in ("image:width", "image:height", "image:alt", "title", "description"):
+        assert f'<meta property="og:{part}" content="' in text
+
+
 def test_current_files_are_kept_forever_with_the_right_type(client):
     kinds = {"main.js": "text/javascript", "site.css": "text/css", "unbounded.woff2": "font/woff2",
              "summer.json": "application/json", "icon.svg": "image/svg+xml"}
