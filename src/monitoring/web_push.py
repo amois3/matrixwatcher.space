@@ -328,13 +328,15 @@ def dispatch_once(now: float | None = None) -> dict[str, int]:
     results = {"subscriptions": 0, "events": len(events), "sent": 0, "failed": 0}
     with _db() as db:
         subscribers = db.execute(
-            "SELECT endpoint, p256dh, auth, topics, created_at FROM subscriptions"
+            "SELECT endpoint, p256dh, auth, topics, created_at, updated_at FROM subscriptions"
         ).fetchall()
     results["subscriptions"] = len(subscribers)
-    for endpoint, p256dh, auth, topics_json, created_at in subscribers:
+    for endpoint, p256dh, auth, topics_json, created_at, updated_at in subscribers:
         topics = set(json.loads(topics_json))
         for event in events:
-            if event.topic not in topics or event.happened_at < created_at:
+            # Glitches may be added to an older subscription: "next time" starts then.
+            since = updated_at if event.topic == "observations" else created_at
+            if event.topic not in topics or event.happened_at < since:
                 continue
             with _db() as db:
                 db.execute("""INSERT OR IGNORE INTO deliveries

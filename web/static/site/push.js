@@ -10,27 +10,28 @@ const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Not
 const iphone = /iPhone|iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 let subscription = null, topics = [];
 
+// Two topics, each with its own button: 'research' when the box opens, 'observations' for glitches.
 export const push = {
-  get state() { return !possible ? iphone ? 'iphone' : 'impossible' : Notification.permission === 'denied' ? 'blocked' : subscription ? 'on' : 'off'; },
-  get coincidences() { return topics.includes('observations'); },
+  state(topic) { return !possible ? iphone ? 'iphone' : 'impossible' : Notification.permission === 'denied' ? 'blocked' : subscription && topics.includes(topic) ? 'on' : 'off'; },
   async refresh() {
     if (!possible) return;
     const found = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
     const saved = found && await api(`${ROUTE}/status`, 'POST', {endpoint: found.endpoint});
     subscription = saved?.subscribed ? found : null; topics = saved?.topics || [];
   },
-  async on(coincidences = false) {
+  async on(topic) {
     if (await Notification.requestPermission() !== 'granted') return Notification.permission === 'denied' ? '' : 'Your browser asked for permission and did not get it. You can try again.';
     const config = await (await fetch('/api/push/config', {cache: 'no-store'})).json();
     if (!config.public_key) throw new Error('Notifications are switched off on the server for now.');
     const worker = await navigator.serviceWorker.ready;
     const made = await worker.pushManager.getSubscription() || await worker.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: bytes(config.public_key)});
-    const wanted = coincidences ? ['research', 'observations'] : ['research'];
+    const wanted = [...new Set([...subscription ? topics : [], topic])];
     await api(ROUTE, 'POST', {subscription: made.toJSON(), topics: wanted});
     subscription = made; topics = wanted; return '';
   },
-  async off() {
-    const old = subscription;
+  async off(topic) {
+    const old = subscription, left = topics.filter(t => t !== topic);
+    if (left.length) { await api(ROUTE, 'POST', {subscription: old.toJSON(), topics: left}); topics = left; return ''; }
     await api(ROUTE, 'DELETE', {endpoint: old.endpoint});
     subscription = null; topics = []; await old.unsubscribe(); return '';
   },

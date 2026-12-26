@@ -83,10 +83,16 @@ function tellBox() {
   put('boxText', little ? 'The 120 days are over, but the sources were silent too often for a fair answer. We say so instead of guessing.' : done ? 'The 120 days are over and the report is ready. People have to check it before anyone calls it an answer.'
     : `Do worlds slip together more often than chance allows? A 120-day experiment with rules fixed in advance decides. ${site.study.days ? `${num(site.study.days)} days are inside.` : ''} Nobody has looked, not even us. She may come out as a real link, or as pure chance.`.replace('  ', ' '));
 }
-function tellNotify(said = '') {
-  const make = (text, run, quiet) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = quiet ? 'line' : ''; b.onclick = async () => { b.disabled = true; let word; try { word = await run(); } catch (e) { word = `That did not work. ${e.message}`; } tellNotify(word); }; return b; };
-  $('notify').replaceChildren(...(push.state === 'off' ? [make('Tell me when it opens', () => push.on())] : push.state === 'on' ? [make('Send a test', () => push.test()), make('Turn off', () => push.off(), true)] : []));
-  put('notifySaid', said || {on: 'You will hear from us when it opens.', off: '', blocked: 'Notifications from this site are blocked in your browser.', iphone: 'To hear when it opens, add this site to your Home Screen with the Share button.', impossible: ''}[push.state]);
+const ASKS = [
+  ['research', 'notify', 'notifySaid', 'Tell me when it opens', 'You will hear from us when it opens.', 'when it opens'],
+  ['observations', 'tell', 'tellSaid', 'Tell me next time', 'You will hear from us when three worlds slip together again.', 'when it happens again']];
+function tellNotify(said = '', where = '') {
+  const make = (text, run, quiet, at) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = quiet ? 'line' : ''; b.onclick = async () => { b.disabled = true; let word; try { word = await run(); } catch (e) { word = `That did not work. ${e.message}`; } tellNotify(word, at); }; return b; };
+  for (const [topic, row, line, ask, yes, when] of ASKS) {
+    const state = push.state(topic);
+    $(row).replaceChildren(...(state === 'off' ? [make(ask, () => push.on(topic), false, row)] : state === 'on' ? [make('Send a test', () => push.test(), false, row), make('Turn off', () => push.off(topic), true, row)] : []));
+    put(line, where === row && said || {on: yes, off: '', blocked: 'Notifications from this site are blocked in your browser.', iphone: `To hear ${when}, add this site to your Home Screen with the Share button.`, impossible: ''}[state]);
+  }
 }
 
 /* ---------- predictions ---------- */
