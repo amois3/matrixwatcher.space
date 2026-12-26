@@ -179,3 +179,19 @@ export function pet(canvas, pose) {
   if (!calm) canvas.addEventListener('click', () => kick.forEach((_, i) => { kick[i] = Math.random() * 2 - 1; }));
   return self;
 }
+
+/* ---------- the small face in the header watches the pointer like every other cat ---------- */
+export function logo(svg) {
+  const [whites, pupils] = ['circle', 'ellipse'].map(shape => [...svg.querySelectorAll(shape)]), look = watcher(svg);
+  const [clip, defs] = ['clipPath', 'defs'].map(tag => document.createElementNS(svg.namespaceURI, tag)), at = (eye, key) => +eye.getAttribute(key);
+  const eyes = whites.map(eye => ({x: at(eye, 'cx'), y: at(eye, 'cy'), r: at(eye, 'r')}));
+  clip.id = 'brand-eyes'; clip.append(...whites.map(eye => eye.cloneNode())); defs.append(clip); svg.prepend(defs);
+  pupils[0].parentNode.setAttribute('clip-path', 'url(#brand-eyes)');
+  let seen = true; new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(svg);
+  return {draw(dt) {
+    if (!seen) return; const s = svg.clientWidth / 64;
+    look(eyes.map(eye => [eye.x * s, eye.y * s]), dt).forEach(([dx, dy], i) => {
+      const {x, y, r} = eyes[i]; pupils[i].setAttribute('cx', (x + dx * r * .62).toFixed(2)); pupils[i].setAttribute('cy', (y + dy * r * .5).toFixed(2));
+    });
+  }};
+}
