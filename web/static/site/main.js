@@ -1,5 +1,5 @@
 import {WORLDS, site, num, many, esc, clock, dateOf, dayDate, today, nowMinutes, holesOf, saying, capital, moments, load, isLate, loadSummer, loadReport, describe, months} from './data.js';
-import {calm, walking, slipping, guess, boxed, bristling, seated} from './scenes.js';
+import {calm, walking, slipping, guess, boxed, bristling, seated, logo} from './scenes.js';
 import {push} from './push.js';
 import {analytics} from './analytics.js';
 
@@ -157,7 +157,8 @@ const scenes = [hero, slip, crate, fur, sitting], canvases = ['walk', 'slip', 'c
 const seen = new IntersectionObserver(entries => { for (const e of entries) { const s = scenes[canvases.indexOf(e.target)]; s.seen = e.isIntersecting; if (s.seen) s.draw(0); } }, {rootMargin: '80px'});
 canvases.forEach(c => seen.observe(c));
 let testSeen = false; new IntersectionObserver(([e]) => { testSeen = e.isIntersecting; }).observe($('cats'));
-const draw = dt => { for (const s of scenes) if (s.seen) s.draw(dt); if (testSeen) for (const c of cats) c.draw(dt); };
+const face = logo(document.querySelector('.brand svg'));
+const draw = dt => { face.draw(dt); for (const s of scenes) if (s.seen) s.draw(dt); if (testSeen) for (const c of cats) c.draw(dt); };
 const refit = () => { hero.under = document.querySelector('.hero .lead').getBoundingClientRect().bottom - $('top').getBoundingClientRect().top; scenes.forEach(s => s.fit()); cats.forEach(c => c.fit()); };
 let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(refit, 120); });
 // Parts above a linked place still grow while loading: go there again unless the visitor has moved.
