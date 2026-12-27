@@ -79,7 +79,7 @@ MOVED = {
 
 def _moved(old: str, new: str) -> None:
     async def redirect():
-        return RedirectResponse("/static/site/" + new, status_code=302,
+        return RedirectResponse("/static/site/" + new, status_code=301,
                                 headers={"Cache-Control": "public, max-age=86400"})
 
     router.add_api_route("/static/" + old, redirect, methods=["GET", "HEAD"], name="moved " + old)

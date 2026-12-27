@@ -280,6 +280,7 @@ def get_active_predictions(use_cache: bool = True) -> list[dict]:
 # ---------------------------------------------------------------- pages
 
 _NO_CACHE = {"Cache-Control": "no-cache, no-store, must-revalidate"}
+_DAY = {"Cache-Control": "public, max-age=86400"}
 _FILES = {
     "/": ("index.html", None, _NO_CACHE),
     "/about/": ("seo/about.html", None, {"Cache-Control": "public, max-age=900"}),
@@ -293,7 +294,12 @@ _FILES = {
     "/sitemap.xml": ("sitemap.xml", "application/xml", None),
     "/robots.txt": ("robots.txt", "text/plain", None),
     "/llms.txt": ("llms.txt", "text/markdown; charset=utf-8", None),
-    "/favicon.ico": ("favicon.ico", "image/x-icon", {"Cache-Control": "public, max-age=86400"}),
+    # Search engines want a site icon whose address does not change, so these
+    # stay outside the versioned folder.
+    "/favicon.ico": ("favicon.ico", "image/x-icon", _DAY),
+    "/favicon.svg": ("site/icon.svg", "image/svg+xml", _DAY),
+    "/favicon-192.png": ("site/icon-192.png", "image/png", _DAY),
+    "/apple-touch-icon.png": ("site/icon-180.png", "image/png", _DAY),
 }
 
 

@@ -34,6 +34,19 @@ def test_pictures_of_earlier_designs_lead_to_the_current_ones(client):
         answer = client.get("/static/" + old)
         assert answer.status_code == 200 and answer.content == site_files.FILES[new]
         assert answer.headers["content-type"].startswith("image/")
+        assert [step.status_code for step in answer.history] == [301]
+
+
+@pytest.mark.parametrize("route", ["/", "/about/", "/methodology/", "/data-sources/", "/research/"])
+def test_site_icons_keep_one_address_through_updates(client, route):
+    """Google keeps showing an old icon when the address changes with every update."""
+    icons = re.findall(r'<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"', client.get(route).text)
+    assert icons == ["/favicon.ico", "/favicon.svg", "/favicon-192.png", "/apple-touch-icon.png"]
+    for address in icons:
+        assert site_files.VERSION not in address
+        answer = client.get(address, follow_redirects=False)
+        assert answer.status_code == 200 and answer.headers["content-type"].startswith("image/")
+        assert client.head(address).status_code == 200
 
 
 @pytest.mark.parametrize("route", ["/", "/about/", "/methodology/", "/data-sources/", "/research/"])
